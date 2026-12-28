@@ -14,8 +14,7 @@ picture in picture, online subtitle search and an IINA-style settings window —
 implemented independently in Qt 6 / QML.
 
 - Native window chrome: the title bar uses **Linux/desktop window buttons**
-  (minimise, maximise/restore, close on the right, as in GNOME/KDE) — there
-  are **no macOS traffic-light decorations**.
+  (minimise, maximise/restore, close on the right, as in GNOME/KDE).
 - Everything stays on this PC: no accounts, no telemetry, no paid services.
   The only network requests are ones the user starts (opening a link, or
   searching for and downloading a subtitle from OpenSubtitles).
