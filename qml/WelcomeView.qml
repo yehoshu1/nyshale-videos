@@ -75,21 +75,20 @@ Item {
             Row {
                 x: 6
                 spacing: 9
-                Rectangle {
-                    width: 28
-                    height: 28
-                    radius: 7
-                    gradient: Gradient {
-                        GradientStop { position: 0; color: "#3aa0ff" }
-                        GradientStop { position: 1; color: "#0a5cff" }
-                    }
-                    Icon { anchors.centerIn: parent; name: "play"; size: 15; color: "#ffffff" }
+                Image {
+                    width: 30
+                    height: 30
+                    source: "qrc:/qt/qml/Nyshale/Videos/data/nyshale-logo.png"
+                    sourceSize.width: 60
+                    sourceSize.height: 60
+                    fillMode: Image.PreserveAspectFit
+                    smooth: true
                 }
                 Column {
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 0
                     Text { text: "Nyshale Videos"; color: Theme.text; font.family: Theme.fontFamily; font.pixelSize: 14; font.weight: Font.Bold }
-                    Text { text: "Version 0.2.1 · IINA-inspired"; color: Theme.text3; font.family: Theme.fontFamily; font.pixelSize: 10 }
+                    Text { text: "Version 0.2.2 · IINA-inspired"; color: Theme.text3; font.family: Theme.fontFamily; font.pixelSize: 10 }
                 }
             }
 

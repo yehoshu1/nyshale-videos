@@ -57,8 +57,20 @@ Rectangle {
         anchors.verticalCenter: parent.verticalCenter
         spacing: 7
 
+        Image {
+            visible: !root.watching
+            width: 16
+            height: 16
+            source: "qrc:/qt/qml/Nyshale/Videos/data/nyshale-logo.png"
+            sourceSize.width: 32
+            sourceSize.height: 32
+            fillMode: Image.PreserveAspectFit
+            smooth: true
+            anchors.verticalCenter: parent.verticalCenter
+        }
         Icon {
-            name: root.watching ? "movie" : "play"
+            visible: root.watching
+            name: "movie"
             size: 16
             color: Theme.text
             anchors.verticalCenter: parent.verticalCenter

@@ -412,6 +412,7 @@ def scenario_core_shortcuts_and_ui(h):
                  "leaving full screen restores the window")
 
         # Floating OSC play button at the foot of the picture
+        time.sleep(0.3)  # let the window settle after leaving full screen
         app.click(680, 718, settle=0.1)
         app.wait(lambda x: x["player"]["playing"], "OSC play button plays the paused video")
         time.sleep(0.55)

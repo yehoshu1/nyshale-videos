@@ -10,7 +10,7 @@
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-VERSION=${VERSION:-0.2.1}
+VERSION=${VERSION:-0.2.2}
 OUT_DIR=${OUT_DIR:-$ROOT/dist}
 BUILD_DIR=${BUILD_DIR:-$ROOT/build-deb}
 ARCH=${ARCH:-$(dpkg --print-architecture)}
@@ -66,7 +66,7 @@ if command -v dpkg-shlibdeps >/dev/null 2>&1; then
     rm -rf "$SHLIB_WORK"
 fi
 
-QML_DEPS="qml6-module-qtcore, qml6-module-qtquick, qml6-module-qtquick-controls, qml6-module-qtquick-layouts, qml6-module-qtquick-window, qml6-module-qtquick-shapes, qml6-module-qtquick-effects, qml6-module-qtquick-templates, qml6-module-qtquick-dialogs, qml6-module-qtqml-workerscript"
+QML_DEPS="qml6-module-qtcore, qml6-module-qtquick, qml6-module-qtquick-controls, qml6-module-qtquick-layouts, qml6-module-qtquick-window, qml6-module-qtquick-shapes, qml6-module-qtquick-effects, qml6-module-qtquick-templates, qml6-module-qtquick-dialogs, qml6-module-qtqml-workerscript, libqt6svg6, qt6-svg-plugins, libqt6quickcontrols2-6"
 DEPENDS="${SHLIBS:+$SHLIBS, }$QML_DEPS, ca-certificates"
 
 INSTALLED_SIZE=$(du -sk "$STAGE/usr" | cut -f1)

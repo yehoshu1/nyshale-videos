@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(nyshale-videos VERSION 0.2.1 LANGUAGES CXX)
+project(nyshale-videos VERSION 0.2.2 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -44,7 +44,7 @@ qt_add_qml_module(nyshale-videos
     URI Nyshale.Videos
     VERSION 1.0
     QML_FILES ${QML_SOURCES}
-    RESOURCES data/nyshale-videos.svg
+    RESOURCES data/nyshale-videos.svg data/nyshale-logo.png
     SOURCES ${NYSHALE_VIDEOS_SOURCES}
 )
 

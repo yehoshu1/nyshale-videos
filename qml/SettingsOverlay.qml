@@ -539,17 +539,19 @@ Rectangle {
                                 spacing: 6
                                 Row {
                                     spacing: 10
-                                    Rectangle {
-                                        width: 34
-                                        height: 34
-                                        radius: 8
-                                        gradient: Gradient { GradientStop { position: 0; color: "#3aa0ff" } GradientStop { position: 1; color: "#0a5cff" } }
-                                        Icon { anchors.centerIn: parent; name: "play"; size: 17; color: "#ffffff" }
+                                    Image {
+                                        width: 36
+                                        height: 36
+                                        source: "qrc:/qt/qml/Nyshale/Videos/data/nyshale-logo.png"
+                                        sourceSize.width: 72
+                                        sourceSize.height: 72
+                                        fillMode: Image.PreserveAspectFit
+                                        smooth: true
                                     }
                                     Column {
                                         anchors.verticalCenter: parent.verticalCenter
                                         spacing: 1
-                                        Text { text: "Nyshale Videos 0.2.1"; color: Theme.text; font.family: Theme.fontFamily; font.pixelSize: 14; font.weight: Font.DemiBold }
+                                        Text { text: "Nyshale Videos 0.2.2"; color: Theme.text; font.family: Theme.fontFamily; font.pixelSize: 14; font.weight: Font.DemiBold }
                                         Text { text: "An IINA-inspired video player on the Wild OS Videos libmpv engine"; color: Theme.text2; font.family: Theme.fontFamily; font.pixelSize: 12 }
                                     }
                                 }

@@ -40,6 +40,7 @@
 #include <QUrl>
 
 #include <clocale>
+#include <utility>
 
 namespace
 {
@@ -167,29 +168,23 @@ int main(int argc, char *argv[])
     QObject::connect(player, &Player::playingChanged, &inhibitor, inhibit);
     QObject::connect(player, &Player::tracksChanged, &inhibitor, inhibit);
 
-    QQmlApplicationEngine engine;
-    engine.loadFromModule(QStringLiteral("Nyshale.Videos"), QStringLiteral("Main"));
-    if (engine.rootObjects().isEmpty()) {
-        return 1;
-    }
-    auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().constFirst());
-    videos->setMainWindow(window);
-    if (window) {
-        window->show();
-        window->requestActivate();
-    }
-
     const QString previewFile = videos->previewPath();
     const double previewSeek = videos->previewSeek();
     const bool previewPaused = videos->previewPaused();
     const QString capturePath = videos->previewCapture();
 
+    // Open the media before the interface is built: the QML then starts
+    // straight in the player layout instead of instantiating (and filling)
+    // the welcome library only to discard it a moment later.
     QStringList files = VideosApp::filesFrom(parser.positionalArguments(), QDir::currentPath());
     if (files.isEmpty() && !previewFile.isEmpty() && QFileInfo::exists(previewFile)) {
         files = {previewFile};
     }
+    QStringList earlyErrors;
     if (!files.isEmpty()) {
-        player->openFiles(files);
+        QObject::connect(player, &Player::failed, &app, [&earlyErrors](const QString &message) {
+            earlyErrors.append(message);
+        });
         if (previewSeek >= 0 || previewPaused) {
             QObject::connect(player, &Player::loadedChanged, player, [player, previewSeek, previewPaused] {
                 if (!player->loaded()) {
@@ -204,6 +199,26 @@ int main(int argc, char *argv[])
                     }
                 });
             });
+        }
+        player->openFiles(files);
+    }
+
+    QQmlApplicationEngine engine;
+    engine.loadFromModule(QStringLiteral("Nyshale.Videos"), QStringLiteral("Main"));
+    if (engine.rootObjects().isEmpty()) {
+        return 1;
+    }
+    auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().constFirst());
+    videos->setMainWindow(window);
+    if (window) {
+        window->show();
+        window->requestActivate();
+    }
+    // A file opened before the window existed may already have failed; let
+    // the interface show the message now that it is listening.
+    for (const QString &message : std::as_const(earlyErrors)) {
+        if (player->path().isEmpty()) {
+            Q_EMIT player->failed(message);
         }
     }
 

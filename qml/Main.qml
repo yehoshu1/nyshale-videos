@@ -32,6 +32,7 @@ Window {
 
     // ---- State -----------------------------------------------------------
     property string errorText: ""
+    property string lastFolder: Library.videosFolder
     property bool wasMaximized: false
     property real normalWidth: 1360
     property real normalHeight: 800
@@ -270,14 +271,21 @@ Window {
             id: playerArea
             anchors.fill: parent
 
-            // ---- Welcome library -----------------------------------------
-            WelcomeView {
-                id: welcome
-                visible: !window.showPlayer
+            // ---- Welcome library (created only when no video is open) -----
+            Loader {
+                id: welcomeLoader
+                active: !window.showPlayer
                 anchors.left: parent.left
                 anchors.right: parent.right
-                anchors.top: titleBar.visible && !window.showPlayer ? titleBar.bottom : parent.top
                 anchors.bottom: parent.bottom
+                anchors.top: titleBar.visible && !window.showPlayer ? titleBar.bottom : parent.top
+                sourceComponent: Component {
+                    WelcomeView {
+                        anchors.fill: parent
+                        folderPath: window.lastFolder
+                        onFolderPathChanged: window.lastFolder = folderPath
+                    }
+                }
             }
 
             // ---- Picture stage -------------------------------------------
@@ -379,15 +387,53 @@ Window {
         }
 
         // ---- Sheets and overlays over everything -------------------------
-        ContextMenu { id: contextMenu; z: 80 }
-        SettingsOverlay {
-            id: settingsOverlay
-            visible: Ui.settingsOpen
-            z: 85
+        // Each sheet is created on first use and then kept loaded (hidden
+        // while closed), which keeps start-up light without re-creating them.
+        Loader {
+            id: contextLoader
+            property bool everLoaded: false
+            onActiveChanged: if (active) everLoaded = true
+            anchors.fill: parent
+            z: 80
+            active: Ui.contextMenuOpen || everLoaded
+            sourceComponent: Component { ContextMenu { } }
         }
-        OnlineSubtitlesDialog { id: onlineSubtitles; z: 90 }
-        UrlDialog { id: urlDialog; z: 92 }
-        ShortcutsOverlay { id: shortcutsOverlay; z: 94 }
+        Loader {
+            id: settingsLoader
+            property bool everLoaded: false
+            onActiveChanged: if (active) everLoaded = true
+            anchors.fill: parent
+            z: 85
+            active: Ui.settingsOpen || everLoaded
+            sourceComponent: Component { SettingsOverlay { visible: Ui.settingsOpen } }
+        }
+        Loader {
+            id: onlineLoader
+            property bool everLoaded: false
+            onActiveChanged: if (active) everLoaded = true
+            anchors.fill: parent
+            z: 90
+            active: Ui.subtitleSearchOpen || everLoaded
+            sourceComponent: Component { OnlineSubtitlesDialog { } }
+        }
+        Loader {
+            id: urlLoader
+            property bool everLoaded: false
+            onActiveChanged: if (active) everLoaded = true
+            anchors.fill: parent
+            z: 92
+            active: Ui.urlDialogOpen || everLoaded
+            sourceComponent: Component { UrlDialog { } }
+        }
+        Loader {
+            id: shortcutsLoader
+            property bool everLoaded: false
+            onActiveChanged: if (active) everLoaded = true
+            anchors.fill: parent
+            z: 94
+            active: Ui.shortcutsOpen || everLoaded
+            sourceComponent: Component { ShortcutsOverlay { } }
+        }
 
         // ---- Drag and drop -----------------------------------------------
         Rectangle {
@@ -532,13 +578,15 @@ Window {
                 dockedMode: window.dockedMode, leftColWidth: window.leftColWidth, rightColWidth: window.rightColWidth,
                 titleBarVisible: window.titleBarVisible,
                 oscTopVisible: stage.oscTopVisible, oscBottomVisible: stage.oscBottomVisible, oscFloatingVisible: stage.oscFloatingVisible,
-                welcomeVisible: welcome.visible, inspectorVisible: inspector.visible,
+                welcomeVisible: welcomeLoader.active && welcomeLoader.item !== null, inspectorVisible: inspector.visible,
                 rightSidebarVisible: rightSidebar.visible, rightSidebarFloating: rightSidebar.floating,
                 playlistSidebarVisible: playlistSidebar.visible, playlistSidebarFloating: playlistSidebar.floating,
                 musicModeVisible: musicMode.visible, stageVisible: stage.visible,
-                settingsVisible: settingsOverlay.visible, subtitlesearchVisible: onlineSubtitles.visible,
-                shortcutsVisible: shortcutsOverlay.visible, contextVisible: contextMenu.visible,
-                urlVisible: urlDialog.visible
+                settingsVisible: settingsLoader.item ? settingsLoader.item.visible : false,
+                subtitlesearchVisible: onlineLoader.item ? onlineLoader.item.visible : false,
+                shortcutsVisible: shortcutsLoader.item ? shortcutsLoader.item.visible : false,
+                contextVisible: contextLoader.item ? contextLoader.item.visible : false,
+                urlVisible: urlLoader.item ? urlLoader.item.visible : false
             },
             window: { width: window.width, height: window.height, visibility: window.visibility, active: window.active },
             mpv: {
@@ -603,7 +651,9 @@ Window {
             if (paths.length > 0) {
                 Player.openFiles(paths)
             } else if (folder.length > 0 && folder !== Library.videosFolder) {
-                welcome.folderPath = folder
+                window.lastFolder = folder
+                if (welcomeLoader.item)
+                    welcomeLoader.item.folderPath = folder
                 Library.watch(folder)
                 Ui.toast("No videos in that folder", "", "notice")
             }

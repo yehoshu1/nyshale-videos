@@ -1,3 +1,5 @@
+<img src="docs/reference/logo.svg" width="88" align="left" alt="Nyshale Videos logo" />
+
 # Nyshale Videos
 
 **Nyshale Videos** (`nyshale-videos`) is the video and music player of the
@@ -47,7 +49,7 @@ More screenshots: [welcome library](docs/reference/videos/welcome.png),
 | `CMakeLists.txt` | Qt 6.8 / libmpv / zlib build of the one `nyshale-videos` executable, QML module `Nyshale.Videos`, install rules |
 | `src/` | C++: libmpv player core, OpenGL video output, preferences, positions/history, thumbnails, library, MPRIS, inhibitor, app singleton and `main.cpp` |
 | `qml/` | 37 QML files: theme + UI singletons, OSC (floating / top / bottom), sidebars, inspector, Music Mode, settings, sheets, welcome library |
-| `data/` | Desktop entry (`org.nyshale.videos.desktop`), AppStream metainfo, scalable app icon |
+| `data/` | Desktop entry (`org.nyshale.videos.desktop`), AppStream metainfo, app logo (`nyshale-videos.svg` + pre-rendered `nyshale-logo.png` for QML) |
 | `packaging/build-deb.sh` | Builds `nyshale-videos_<version>_<arch>.deb` in Debian 13 |
 | `tests/` | `tst_videos.cpp` (QTest core suite: prefs → mpv mapping, playback, playlist, subtitles, equalizer, screenshots, history, library) and `ui_smoke.py` (real binary driven by xdotool under Xvfb, asserting on a JSON state dump) |
 | `README.md` | This document: feature map, controls, build, testing, packaging, limits |
@@ -277,6 +279,40 @@ The CI job builds the app and `.deb`, runs the core tests and the UI smoke
 test, generates a tiny chaptered MKV with ffmpeg plus a matching `.srt` and
 three more clips, renders 17 scenes, fails on QML load/runtime errors in the
 logs, and uploads the `.deb` and snapshots as artifacts.
+
+### Performance
+
+The 0.2.2 pass keeps every feature while trimming start-up work:
+
+- **Sheets and overlays are created on first use.** Settings (the largest QML
+  component), the context menu, online subtitle search, Open URL and the
+  shortcut sheet are loaded through `Loader`s and stay cached afterwards
+  instead of being instantiated at launch.
+- **Opening a file starts directly in the player layout.** Files/URLs from the
+  command line or Files are handed to libmpv before the QML is built, so the
+  welcome library, its cards and thumbnail jobs are never created only to be
+  thrown away; the library is created lazily only when no video is open.
+  Welcome folder browsing survives by remembering the last folder in Main.
+- **`applyPreferences()` only talks to libmpv when a libmpv-related
+  preference changed.** Switching theme, panel state, sidebar width, opening
+  sheets, etc. no longer sends ~30 asynchronous mpv property writes each time.
+- **PNG app-logo derivatives in QML** (one 256 px PNG, 6.7 KB) instead of
+  decoding SVG at runtime for the brand row, title bar and About card.
+- Files opened before QML are still validated: an early failure is re-emitted
+  once the window is listening, so error messages/toasts behave as before.
+
+Measured in a Debian 13 container under Xvfb + Mesa llvmpipe (median of 7
+launches, page cache warm):
+
+| Scenario | Before (0.2.1) | After (0.2.2) |
+|---|---|---|
+| Open a video file → window + file ready | 1084 ms | **934 ms** (−14 %) |
+| RSS one second after opening a video | 330 MB | **314 MB** (−5 %) |
+| Welcome window ready (empty library) | 310 ms | **242 ms** (−22 %) |
+| RSS one second after welcome window | 254 MB | **232 MB** (−9 %) |
+
+Both test suites (12 core + 131 UI checks) pass unchanged on the optimised
+build.
 
 ### Tests
 

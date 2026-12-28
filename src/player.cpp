@@ -1711,6 +1711,25 @@ void Player::applyPreferences()
 {
     const QVariantMap p = Prefs::instance()->settings();
 
+    // Only run when a preference that maps to libmpv actually changed. Most
+    // settings (theme, sidebar width, panel state, ...) are pure QML and used
+    // to trigger ~30 asynchronous mpv property writes for nothing.
+    static const char *const mpvKeys[] = {
+        "hardwareDecoding", "iccProfile", "deinterlace", "brightness", "contrast", "saturation", "gamma", "hue",
+        "subFont", "subFontSize", "subColor", "subBorderStyle", "subBorderSize", "subBorderColor", "subShadowOffset",
+        "subShadowColor", "subAlignX", "subVerticalPosition", "subMarginX", "subMarginY", "subLanguage",
+        "autoLoadSubtitles", "pluginLocalSubtitles", "videoThreads", "extraOptions", "eqGains", "pluginEqualizer",
+    };
+    QVariantMap inputs;
+    for (const char *key : mpvKeys) {
+        const QString name = QString::fromLatin1(key);
+        inputs.insert(name, p.value(name));
+    }
+    if (inputs == m_lastMpvInputs) {
+        return;
+    }
+    m_lastMpvInputs = inputs;
+
     // Extra mpv options, one `name=value` per line. The value each option
     // had before is remembered, so removing a line restores it.
     const QString extra = p.value(QStringLiteral("extraOptions")).toString();

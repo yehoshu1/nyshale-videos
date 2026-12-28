@@ -320,6 +320,9 @@ private:
     QString m_lastExtraOptions;
     // Values the extra mpv options overrode, so removing a line restores them.
     QHash<QString, QString> m_extraSaved;
+    // Last preference values that affect mpv; unrelated setting changes skip
+    // the (async) mpv option round-trip.
+    QVariantMap m_lastMpvInputs;
 
     QElapsedTimer m_positionClock;
     QTimer m_remember;

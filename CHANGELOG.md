@@ -1,5 +1,41 @@
 # Changelog — Nyshale Videos
 
+## 0.2.2 (2026-12-28)
+
+### App logo
+
+- New app logo from the supplied logo project (dark rounded tile with three
+  layered teal / blue / violet play polygons) replaces the placeholder icon:
+  - `data/nyshale-videos.svg` (scalable desktop icon, hicolor theme + pixmaps),
+  - `data/nyshale-logo.png` (256 px derivative used by QML),
+  - shown in the welcome brand row, title bar (no video open), Settings ›
+    General › About, the window/desktop icon and `docs/reference/logo.svg`.
+- Package depends on `libqt6svg6` and `qt6-svg-plugins` so themed SVG icons
+  also decode in `QIcon::fromTheme`.
+
+### Performance (no features removed)
+
+- Settings, context menu, online subtitle search, Open URL and shortcut
+  sheet are now lazy `Loader`s (created on first use, then cached) instead of
+  being instantiated at start-up; Settings alone is the largest QML file.
+- Media passed on the command line / from Files is opened before QML is
+  built, and the welcome library sits in a `Loader` that is only created when
+  no video is open. Opening a video no longer instantiates the library, its
+  Repeaters and local thumbnail jobs; the last browsed welcome folder is
+  remembered in `Main`.
+- `Player::applyPreferences()` skips all mpv option writes when no
+  libmpv-related preference changed (theme, panels, sidebar width, sheet
+  state, etc. no longer trigger ~30 async property sets).
+- QML uses a pre-rendered 256 px PNG of the logo instead of decoding SVG for
+  the brand row, title bar and About card.
+- Early open failures (file passed before QML exists) are re-emitted after
+  the window loads so the error UI still shows.
+
+Measured (Debian 13 container, Xvfb + llvmpipe, median of 7 warm launches):
+open file ready 1084 → 934 ms (−14 %), RSS after open 330 → 314 MB (−5 %);
+welcome ready 310 → 242 ms (−22 %), RSS 254 → 232 MB (−9 %). Core tests
+(12/12) and UI smoke test (131/131) still pass.
+
 ## 0.2.1 (2026-12-28)
 
 ### Settings audit — every remaining setting does what it says
