@@ -552,12 +552,12 @@ Rectangle {
                                         anchors.verticalCenter: parent.verticalCenter
                                         spacing: 1
                                         Text { text: "Nyshale Videos 0.3.0"; color: Theme.text; font.family: Theme.fontFamily; font.pixelSize: 14; font.weight: Font.DemiBold }
-                                        Text { text: "An IINA-inspired video player on the Wild OS Videos libmpv engine"; color: Theme.text2; font.family: Theme.fontFamily; font.pixelSize: 12 }
+                                        Text { text: "An IINA-inspired video player built on libmpv/FFmpeg"; color: Theme.text2; font.family: Theme.fontFamily; font.pixelSize: 12 }
                                     }
                                 }
                                 Text {
                                     width: parent.width
-                                    text: "Free software under the GNU GPL v3 or later. No accounts, no paid services, no telemetry. Interface and feature set modelled on IINA 1.5 (GPLv3); engine from Wild OS Videos (GPLv3)."
+                                    text: "Free software under the GNU GPL v3 or later. No accounts, no paid services, no telemetry. Interface and feature set modelled on IINA 1.5 (GPLv3)."
                                     color: Theme.text2
                                     font.family: Theme.fontFamily
                                     font.pixelSize: 12
@@ -1848,7 +1848,7 @@ Rectangle {
                                 RowLayout {
                                     width: parent.width
                                     spacing: 8
-                                    Text { Layout.fillWidth: true; text: "libmpv " + "0.40" + " · Wild OS Videos engine"; color: Theme.text3; font.family: Theme.fontFamily; font.pixelSize: 11 }
+                                    Text { Layout.fillWidth: true; text: "libmpv " + "0.40" + " · FFmpeg"; color: Theme.text3; font.family: Theme.fontFamily; font.pixelSize: 11 }
                                     Rectangle {
                                         height: 28
                                         width: applyLabel.implicitWidth + 22

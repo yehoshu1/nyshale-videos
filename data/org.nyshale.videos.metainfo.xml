@@ -2,7 +2,7 @@
 <component type="desktop-application">
   <id>org.nyshale.videos</id>
   <name>Nyshale Videos</name>
-  <summary>An IINA-inspired video player for the Nyshale desktop</summary>
+  <summary>An IINA-inspired video player for Linux</summary>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-or-later</project_license>
   <developer_name>Nyshale contributors</developer_name>
@@ -11,9 +11,9 @@
   <url type="vcs-browser">https://github.com/yehoshu1/nyshale-videos</url>
   <description>
     <p>
-      Nyshale Videos plays the films, clips and music on your PC. It grows out of
-      the Wild OS Videos libmpv engine and takes its interface and feature set from
-      IINA: a floating glass on-screen controller, docked and floating sidebars for
+      Nyshale Videos plays the films, clips and music on your PC with libmpv and
+      FFmpeg. It takes its interface and feature set from IINA: a floating glass
+      on-screen controller, docked and floating sidebars for
       layout, video, audio and subtitles, a playlist with chapters, an inspector,
       a music mode, picture in picture, an audio equalizer, online subtitle search,
       playback history, customisable controls and an IINA-style settings window.

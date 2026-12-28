@@ -157,8 +157,8 @@ First standalone release, extracted from the Nyshale monorepo
 
 ### Added
 
-- IINA 1.5-inspired Qt 6/QML + C++ interface on the Wild OS Videos libmpv
-  engine (GPL-3.0-or-later):
+- IINA 1.5-inspired Qt 6/QML + C++ interface on libmpv/FFmpeg
+  (GPL-3.0-or-later):
   - floating glass On Screen Controller plus docked Top and Bottom layouts,
     auto-hide, chaptered seek bar with hover bubble, OSD pill, resume toast;
   - Layout, Video, Audio and Subtitles sidebars (floating glass or docked

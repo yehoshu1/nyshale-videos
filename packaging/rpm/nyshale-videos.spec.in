@@ -42,8 +42,8 @@ Requires:       libmpv2
 %endif
 
 %description
-Nyshale Videos is a video and music player for Linux built on the Wild OS
-Videos libmpv engine with an interface and feature set modelled on IINA 1.5:
+Nyshale Videos is a video and music player for Linux built on libmpv/FFmpeg
+with an interface and feature set modelled on IINA 1.5:
 a floating glass on-screen controller (plus docked top and bottom layouts),
 floating or docked sidebars for layout, video, audio and subtitles, a docked
 inspector, playlist, chapters and plugins, Music Mode, picture in picture, an

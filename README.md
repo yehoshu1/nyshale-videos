@@ -7,12 +7,11 @@
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
 
 **Nyshale Videos** (`nyshale-videos`) is a standalone video and music player
-for Linux. It grows out of the **Wild OS Videos** libmpv engine
-(`wildorigins/wildos`, `packages/wildos-videos`, GPL-3.0-or-later) and
-reproduces the look and feature set of **IINA 1.5** (`iina/iina`, GPL-3.0) as
-an independent Qt 6 / QML + C++ application. No IINA or Wild OS source code is
-shipped: the Swift/AppKit interface and the Wild OS QML were used as
-references, and everything was reimplemented.
+for Linux, built with Qt 6 / QML + C++ on upstream **libmpv** and **FFmpeg**.
+It takes **IINA 1.5** (`iina/iina`, GPL-3.0) as its design reference — floating
+glass on-screen controls, docked and floating sidebars, inspector, Music Mode,
+picture in picture, online subtitle search and an IINA-style settings window —
+implemented independently in Qt 6 / QML.
 
 - Native window chrome: the title bar uses **Linux/desktop window buttons**
   (minimise, maximise/restore, close on the right, as in GNOME/KDE) — there
@@ -459,8 +458,8 @@ unused storage keys (`showTitlebar`, `onlineSubtitleProvider`, `pluginHistory`).
   the card falls back to a placeholder.
 - Key bindings are fixed to the table above and shown read-only in Settings;
   IINA's key-recording editor and input.conf editing are not implemented.
-- MPRIS reports metadata/track lists; MPRIS `Seek`/`SetPosition` and full
-  TrackList support follow the Wild OS Videos implementation.
+- MPRIS reports metadata and track lists; MPRIS `Seek`/`SetPosition` and full
+  TrackList support are not implemented yet.
 - Screenshots and tests in this repository were rendered headlessly under
   Xvfb/llvmpipe in a Debian 13 container; the app was also launched on a live
   KWin Wayland desktop and played a 4K AV1 video with subtitles.
@@ -468,6 +467,8 @@ unused storage keys (`showTitlebar`, `onlineSubtitleProvider`, `pluginHistory`).
 ## Licence
 
 Nyshale Videos is licensed under the **GNU General Public License v3.0 or
-later** (`GPL-3.0-or-later`), see [LICENSE](LICENSE). It derives from the
-Wild OS Videos libmpv engine (GPL-3.0-or-later) and takes its interface and
-feature set as a reimplementation of IINA 1.5 (GPL-3.0).
+later** (`GPL-3.0-or-later`), see [LICENSE](LICENSE). It is based on the Wild OS
+Videos player core (`wildorigins/wildos`, `packages/wildos-videos`,
+GPL-3.0-or-later) and takes its interface and feature set as a reimplementation
+of IINA 1.5 (GPL-3.0). libmpv and FFmpeg are used as separate upstream
+libraries.

@@ -41,18 +41,18 @@ install -m 0644 "$ROOT/CHANGELOG.md" "$STAGE/usr/share/doc/$PKG/CHANGELOG.md"
 cat > "$STAGE/usr/share/doc/$PKG/copyright" <<'EOF'
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: Nyshale Videos
-Source: https://github.com/nyshale/nyshale
+Source: https://github.com/yehoshu1/nyshale-videos
 License: GPL-3.0-or-later
 
 Files: *
 Copyright: Nyshale contributors
 License: GPL-3.0-or-later
 
-Comment: Nyshale Videos grows out of the Wild OS Videos libmpv engine
- (https://github.com/wildorigins/wildos, GPL-3.0-or-later) and reproduces the
- look and feature set of IINA 1.5 (https://github.com/iina/iina, GPL-3.0) in
- Qt 6 / QML with its own implementation. No IINA or Wild OS source files are
- shipped; the interfaces were reimplemented.
+Comment: Nyshale Videos is based on the Wild OS Videos player core
+ (https://github.com/wildorigins/wildos, GPL-3.0-or-later) and takes its
+ interface and feature set as a reimplementation of IINA 1.5
+ (https://github.com/iina/iina, GPL-3.0). libmpv and FFmpeg are used as
+ separate upstream libraries.
 EOF
 chmod 0644 "$STAGE/usr/share/doc/$PKG/copyright"
 
@@ -78,10 +78,10 @@ Priority: optional
 Architecture: $ARCH
 Installed-Size: $INSTALLED_SIZE
 Maintainer: Nyshale contributors <nyshale@users.noreply.github.com>
-Homepage: https://github.com/nyshale/nyshale
-Description: IINA-inspired video player for the Nyshale desktop
- Nyshale Videos plays films, clips and music with the libmpv engine from
- Wild OS Videos and an interface modelled on IINA 1.5, written in Qt 6 / QML:
+Homepage: https://github.com/yehoshu1/nyshale-videos
+Description: IINA-inspired video player for Linux
+ Nyshale Videos plays films, clips and music with libmpv/FFmpeg and an
+ interface modelled on IINA 1.5, written in Qt 6 / QML:
  a floating glass on-screen controller (floating, top or bottom layouts),
  Layout / Video / Audio / Subtitles sidebars, a docked inspector for jumping,
  playback info and filters, the playlist, chapters and plugins sidebar, Music

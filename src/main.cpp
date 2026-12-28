@@ -1,4 +1,4 @@
-// nyshale-videos: Nyshale Videos, the video player of the Nyshale desktop.
+// nyshale-videos: Nyshale Videos, a standalone video and music player for Linux.
 // Plays videos with libmpv and draws an IINA-inspired interface in Qt Quick:
 // floating glass on-screen controller, sidebars (layout, video, audio,
 // subtitles, playlist, chapters, plugins), inspector, history, filters and

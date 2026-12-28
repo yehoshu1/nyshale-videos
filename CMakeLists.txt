@@ -5,9 +5,9 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 include(GNUInstallDirs)
 
-# Nyshale Videos: an IINA-inspired video player built on the Wild OS Videos
-# libmpv engine. Qt Quick draws the interface; libmpv/FFmpeg decode and render
-# the picture into the scene through mpv's OpenGL render API.
+# Nyshale Videos: an IINA-inspired video player built on libmpv/FFmpeg.
+# Qt Quick draws the interface; libmpv decodes and renders the picture into
+# the scene through mpv's OpenGL render API.
 
 find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Widgets DBus OpenGL Qml Quick QuickControls2)
 find_package(PkgConfig REQUIRED)

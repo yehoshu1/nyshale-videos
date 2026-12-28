@@ -434,7 +434,7 @@ Rectangle {
                         InfoRow { label: "Speed"; value: Theme.speed(Player.speed) }
                         InfoRow { label: "Chapters"; value: "" + Player.chapters.length }
                         InfoRow { label: "Loop"; value: Player.loopFile ? "File" : (Player.loopPlaylist ? "Playlist" : "Off") }
-                        InfoRow { label: "Engine"; value: "libmpv (Wild OS Videos)" }
+                        InfoRow { label: "Engine"; value: "libmpv/FFmpeg" }
                     }
                 }
                 Item { width: 1; height: 8 }

@@ -2,7 +2,7 @@
 pkgname=nyshale-videos
 pkgver=@VERSION@
 pkgrel=1
-pkgdesc="An IINA-inspired video player built on the Wild OS Videos libmpv engine"
+pkgdesc="An IINA-inspired video player built on libmpv/FFmpeg"
 arch=('x86_64')
 url="https://github.com/yehoshu1/nyshale-videos"
 license=('GPL-3.0-or-later')
