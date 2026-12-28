@@ -8,6 +8,7 @@ Icon=nyshale-videos
 Terminal=false
 Categories=AudioVideo;Video;Player;Audio;Music;
 MimeType=video/mp4;video/x-matroska;video/webm;video/quicktime;video/x-msvideo;video/mpeg;video/mp2t;video/ogg;video/3gpp;video/x-flv;video/x-ms-wmv;video/mp4v-es;audio/mpeg;audio/flac;audio/x-vorbis+ogg;audio/mp4;audio/ogg;audio/x-wav;x-scheme-handler/http;x-scheme-handler/https;
+Keywords=video;player;movie;film;music;mpv;IINA;subtitles;
 StartupNotify=true
 StartupWMClass=nyshale-videos
 X-KDE-Protocols=http,https

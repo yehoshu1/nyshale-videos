@@ -10,7 +10,7 @@
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-VERSION=${VERSION:-0.2.2}
+VERSION=${VERSION:-0.3.0}
 OUT_DIR=${OUT_DIR:-$ROOT/dist}
 BUILD_DIR=${BUILD_DIR:-$ROOT/build-deb}
 ARCH=${ARCH:-$(dpkg --print-architecture)}
@@ -91,7 +91,7 @@ Description: IINA-inspired video player for the Nyshale desktop
  key bindings, and a welcome library with locally made thumbnails.
  Everything stays on this PC: no accounts, no telemetry.
 Depends: $DEPENDS
-Recommends: fonts-inter, fonts-dejavu-core, ffmpeg, pulseaudio | pipewire-pulse
+Recommends: fonts-inter, fonts-dejavu-core, ffmpeg, qt6-wayland, pulseaudio | pipewire-pulse
 EOF
 
 chmod 0755 "$STAGE" "$STAGE/DEBIAN"

@@ -7,3 +7,5 @@ target/
 .qt/
 CMakeLists.txt.user
 CMakeCache.txt
+build-*/
+.cache/

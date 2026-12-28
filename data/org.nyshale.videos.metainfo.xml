@@ -5,6 +5,10 @@
   <summary>An IINA-inspired video player for the Nyshale desktop</summary>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-or-later</project_license>
+  <developer_name>Nyshale contributors</developer_name>
+  <url type="homepage">https://github.com/yehoshu1/nyshale-videos</url>
+  <url type="bugtracker">https://github.com/yehoshu1/nyshale-videos/issues</url>
+  <url type="vcs-browser">https://github.com/yehoshu1/nyshale-videos</url>
   <description>
     <p>
       Nyshale Videos plays the films, clips and music on your PC. It grows out of
@@ -27,5 +31,14 @@
     <category>Video</category>
     <category>Player</category>
   </categories>
+  <keywords>
+    <keyword>video</keyword>
+    <keyword>player</keyword>
+    <keyword>movie</keyword>
+    <keyword>music</keyword>
+    <keyword>mpv</keyword>
+    <keyword>IINA</keyword>
+    <keyword>subtitles</keyword>
+  </keywords>
   <content_rating type="oars-1.1"/>
 </component>

@@ -1,0 +1,87 @@
+%global debug_package %{nil}
+%define _build_id_links none
+
+Name:           nyshale-videos
+Version:        @VERSION@
+Release:        1%{?dist}
+Summary:        IINA-inspired video player built on libmpv
+License:        GPL-3.0-or-later
+URL:            https://github.com/yehoshu1/nyshale-videos
+Source0:        %{name}-%{version}.tar.gz
+
+%if 0%{?fedora} || 0%{?rhel}
+BuildRequires:  cmake
+BuildRequires:  ninja-build
+BuildRequires:  gcc-c++
+BuildRequires:  pkgconf-pkg-config
+BuildRequires:  qt6-qtbase-devel
+BuildRequires:  qt6-qtdeclarative-devel
+BuildRequires:  mpv-devel
+BuildRequires:  zlib-devel
+Requires:       qt6-qtbase
+Requires:       qt6-qtdeclarative
+Requires:       qt6-qtsvg
+Requires:       mpv-libs
+Requires:       hicolor-icon-theme
+%endif
+
+%if 0%{?suse_version}
+BuildRequires:  cmake
+BuildRequires:  ninja
+BuildRequires:  gcc-c++
+BuildRequires:  pkg-config
+BuildRequires:  qt6-base-devel
+BuildRequires:  qt6-declarative-devel
+BuildRequires:  qt6-tools-devel
+BuildRequires:  mpv-devel
+BuildRequires:  zlib-devel
+Requires:       libQt6QuickControls2-6
+Requires:       libQt6Svg6
+Requires:       qt6-declarative-imports
+Requires:       libmpv2
+%endif
+
+%description
+Nyshale Videos is a video and music player for Linux built on the Wild OS
+Videos libmpv engine with an interface and feature set modelled on IINA 1.5:
+a floating glass on-screen controller (plus docked top and bottom layouts),
+floating or docked sidebars for layout, video, audio and subtitles, a docked
+inspector, playlist, chapters and plugins, Music Mode, picture in picture, an
+equaliser, OpenSubtitles search with local subtitle matching, playback
+history, an IINA-style settings window with search, and a welcome library
+with locally generated covers. Everything stays on the PC: no accounts, no
+telemetry.
+
+%prep
+%autosetup -n %{name}-%{version}
+
+%build
+SRC="$PWD"
+[ -f "$SRC/CMakeLists.txt" ] || SRC="$PWD/%{name}-%{version}"
+mkdir -p "$SRC/build"
+cd "$SRC/build"
+cmake .. -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DCMAKE_INSTALL_PREFIX=%{_prefix}
+ninja
+
+%install
+SRC="$PWD"
+[ -f "$SRC/CMakeLists.txt" ] || SRC="$PWD/%{name}-%{version}"
+cd "$SRC/build"
+DESTDIR=%{buildroot} ninja install
+install -d "%{buildroot}%{_docdir}/%{name}"
+install -m 0644 "$SRC/README.md" "$SRC/CHANGELOG.md" "%{buildroot}%{_docdir}/%{name}/"
+install -m 0644 "$SRC/LICENSE" "%{buildroot}%{_docdir}/%{name}/"
+
+%files
+%{_bindir}/nyshale-videos
+%{_datadir}/applications/org.nyshale.videos.desktop
+%{_datadir}/metainfo/org.nyshale.videos.metainfo.xml
+%{_datadir}/icons/hicolor/scalable/apps/nyshale-videos.svg
+%{_datadir}/pixmaps/nyshale-videos.svg
+%{_docdir}/%{name}/README.md
+%{_docdir}/%{name}/CHANGELOG.md
+%license %{_docdir}/%{name}/LICENSE
+
+%changelog
+* Mon Dec 28 2026 Nyshale contributors <nyshale@users.noreply.github.com> - @VERSION@-1
+- Nyshale Videos @VERSION@

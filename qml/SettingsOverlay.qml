@@ -551,7 +551,7 @@ Rectangle {
                                     Column {
                                         anchors.verticalCenter: parent.verticalCenter
                                         spacing: 1
-                                        Text { text: "Nyshale Videos 0.2.2"; color: Theme.text; font.family: Theme.fontFamily; font.pixelSize: 14; font.weight: Font.DemiBold }
+                                        Text { text: "Nyshale Videos 0.3.0"; color: Theme.text; font.family: Theme.fontFamily; font.pixelSize: 14; font.weight: Font.DemiBold }
                                         Text { text: "An IINA-inspired video player on the Wild OS Videos libmpv engine"; color: Theme.text2; font.family: Theme.fontFamily; font.pixelSize: 12 }
                                     }
                                 }

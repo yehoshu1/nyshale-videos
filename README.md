@@ -2,6 +2,10 @@
 
 # Nyshale Videos
 
+[![CI](https://github.com/yehoshu1/nyshale-videos/actions/workflows/ci.yml/badge.svg)](https://github.com/yehoshu1/nyshale-videos/actions/workflows/ci.yml)
+[![GitHub release](https://img.shields.io/github/v/release/yehoshu1/nyshale-videos?include_prereleases&sort=semver)](https://github.com/yehoshu1/nyshale-videos/releases)
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
+
 **Nyshale Videos** (`nyshale-videos`) is the video and music player of the
 Nyshale desktop, published here as its own standalone application. It grows out of the **Wild OS Videos** libmpv engine
 (`wildorigins/wildos`, `packages/wildos-videos`, GPL-3.0-or-later) and
@@ -42,6 +46,27 @@ More screenshots: [welcome library](docs/reference/videos/welcome.png),
 [Settings › Interface](docs/reference/videos/settings-interface.png),
 [shortcuts sheet](docs/reference/videos/shortcuts.png).
 
+## Download and install
+
+Packages for the major Linux distributions and a universal AppImage are built
+by GitHub Actions for every release tag and attached to the
+[Releases](https://github.com/yehoshu1/nyshale-videos/releases) page:
+
+| Format | Built on / for | Install |
+|---|---|---|
+| `.deb` | Debian 13 (trixie), usable on Debian 13+ and Ubuntu 25.04+ | `sudo apt install ./nyshale-videos_<version>_amd64.deb` |
+| `.rpm` (Fedora) | Fedora 45 | `sudo dnf install ./nyshale-videos-<version>-1.fc45.x86_64.rpm` |
+| `.rpm` (openSUSE) | openSUSE Tumbleweed | `sudo zypper install --allow-unsigned-rpm ./nyshale-videos-<version>-1.x86_64.rpm` |
+| `.pkg.tar.zst` | Arch Linux | `sudo pacman -U ./nyshale-videos-<version>-1-x86_64.pkg.tar.zst` |
+| `.AppImage` | any x86_64 Linux with glibc ≥ 2.38 (Ubuntu 24.04+, Debian 13+, Fedora 39+, openSUSE Tumbleweed, Arch) | `chmod +x nyshale-videos-<version>-x86_64.AppImage && ./nyshale-videos-<version>-x86_64.AppImage` |
+
+The AppImage bundles the Qt 6 libraries, QML modules, Qt plugins, libmpv and
+FFmpeg libraries, so it needs no installation; on systems without FUSE run it
+with `APPIMAGE_EXTRACT_AND_RUN=1 ./nyshale-videos-*.AppImage`. Native packages
+install `/usr/bin/nyshale-videos`, the desktop entry, AppStream metadata, the
+app logo and documentation; their Qt/mpv dependencies are resolved by the
+distribution's package manager.
+
 ## Repository layout
 
 | Path | Contents |
@@ -50,12 +75,15 @@ More screenshots: [welcome library](docs/reference/videos/welcome.png),
 | `src/` | C++: libmpv player core, OpenGL video output, preferences, positions/history, thumbnails, library, MPRIS, inhibitor, app singleton and `main.cpp` |
 | `qml/` | 37 QML files: theme + UI singletons, OSC (floating / top / bottom), sidebars, inspector, Music Mode, settings, sheets, welcome library |
 | `data/` | Desktop entry (`org.nyshale.videos.desktop`), AppStream metainfo, app logo (`nyshale-videos.svg` + pre-rendered `nyshale-logo.png` for QML) |
-| `packaging/build-deb.sh` | Builds `nyshale-videos_<version>_<arch>.deb` in Debian 13 |
+| `packaging/build-deb.sh` | Builds `nyshale-videos_<version>_<arch>.deb` (Debian 13 / Ubuntu) |
+| `packaging/build-rpm.sh`, `packaging/rpm/nyshale-videos.spec.in` | Builds an `.rpm` on Fedora/RHEL or openSUSE |
+| `packaging/build-arch.sh`, `packaging/arch/PKGBUILD.in` | Builds an Arch Linux `.pkg.tar.zst` with `makepkg` |
+| `packaging/build-appimage.sh` | Builds a self-contained `.AppImage` (Qt 6, QML, plugins, libmpv and FFmpeg libraries bundled) |
 | `tests/` | `tst_videos.cpp` (QTest core suite: prefs → mpv mapping, playback, playlist, subtitles, equalizer, screenshots, history, library) and `ui_smoke.py` (real binary driven by xdotool under Xvfb, asserting on a JSON state dump) |
 | `README.md` | This document: feature map, controls, build, testing, packaging, limits |
 | `docs/reference/videos/` | Screenshots rendered from this repository (headless Xvfb + llvmpipe, plus live desktop run) |
 | `docs/reference/iina/` | IINA 1.5 reference screenshots (downscaled) used for the comparison |
-| `.github/workflows/ci.yml` | Debian 13 CI: build, `.deb`, headless UI snapshots, artifacts, tag release |
+| `.github/workflows/ci.yml` | GitHub Actions: tests + snapshots + `.deb` on Debian 13; packages for Fedora, openSUSE Tumbleweed and Arch Linux; AppImage build + smoke test; tag releases with all artifacts |
 
 ## Feature map
 
@@ -247,22 +275,41 @@ Shapes, Effects, Templates, Dialogs, QtQml.WorkerScript, QtCore),
 `libmpv2`, `ca-certificates`, and a font (Inter recommended; DejaVu fallback).
 
 ```sh
-# build
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+# build and run
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
 cmake --build build
 ./build/nyshale-videos path/to/video.mp4
 
-# .deb (Debian 13 container; CI job `build` in .github/workflows/ci.yml)
-VERSION=0.2.0 bash packaging/build-deb.sh
-# writes dist/nyshale-videos_<version>_<arch>.deb
+# packages (each script writes into dist/)
+VERSION=0.3.0 bash packaging/build-deb.sh       # Debian 13 / Ubuntu: .deb
+VERSION=0.3.0 bash packaging/build-rpm.sh       # Fedora / openSUSE:  .rpm
+VERSION=0.3.0 bash packaging/build-arch.sh      # Arch Linux:        .pkg.tar.zst
+VERSION=0.3.0 bash packaging/build-appimage.sh  # universal AppImage (needs curl, file, qt6-wayland, qt6-svg-plugins)
 ```
 
-The package installs `/usr/bin/nyshale-videos`,
+Build dependencies per distribution:
+
+| Distribution | Install |
+|---|---|
+| Debian 13 / Ubuntu | `build-essential cmake ninja-build pkg-config qt6-base-dev qt6-declarative-dev libmpv-dev zlib1g-dev` |
+| Fedora | `cmake ninja-build gcc-c++ pkgconf-pkg-config qt6-qtbase-devel qt6-qtdeclarative-devel mpv-devel zlib-devel rpm-build` |
+| openSUSE Tumbleweed | `cmake ninja gcc-c++ pkg-config qt6-base-devel qt6-declarative-devel qt6-tools-devel mpv-devel zlib-devel rpm-build` |
+| Arch Linux | `base-devel cmake ninja pkgconf qt6-base qt6-declarative qt6-tools qt6-svg qt6-wayland mpv zlib` |
+
+The Debian package installs `/usr/bin/nyshale-videos`,
 `/usr/share/applications/org.nyshale.videos.desktop`,
 `/usr/share/metainfo/org.nyshale.videos.metainfo.xml`, the scalable app icon
-and `/usr/share/doc/nyshale-videos/` (README and copyright).
-Dependencies are computed from the binary with `dpkg-shlibdeps` plus the QML
-module packages and `ca-certificates`.
+and `/usr/share/doc/nyshale-videos/` (README, LICENSE, CHANGELOG and
+copyright). Dependencies are computed from the binary with `dpkg-shlibdeps`
+plus the QML module packages, `libqt6svg6`, `qt6-svg-plugins` and
+`ca-certificates`. The RPM and Arch packages install the same files in their
+distribution's usual locations.
+
+The AppImage bundles the Qt 6 libraries, QML modules (QtQuick, Controls,
+Layouts, Window, Shapes, Effects, Templates, Dialogs, QtQml), Qt platform and
+image plugins (XCB and Wayland), libmpv/FFmpeg and all other shared library
+dependencies (everything except glibc and GPU driver libraries), with an
+`AppRun` launcher and a `qt.conf` so it runs from any directory.
 
 Headless snapshot recipe (what CI runs, Xvfb + Mesa llvmpipe):
 
@@ -275,10 +322,21 @@ NYSHALE_VIDEOS_CAPTURE=/tmp/layout.png NYSHALE_VIDEOS_CAPTURE_DELAY=3000 \
   xvfb-run -a -s "-screen 0 1600x1000x24" ./build/nyshale-videos
 ```
 
-The CI job builds the app and `.deb`, runs the core tests and the UI smoke
-test, generates a tiny chaptered MKV with ffmpeg plus a matching `.srt` and
-three more clips, renders 17 scenes, fails on QML load/runtime errors in the
-logs, and uploads the `.deb` and snapshots as artifacts.
+GitHub Actions (`.github/workflows/ci.yml`) runs four jobs:
+
+- **`test`** (Debian 13 container): builds the app + `.deb`, runs the 12 core
+  tests and the 131-check UI smoke test, generates sample media with ffmpeg,
+  renders 17 UI scenes, fails on QML load/runtime errors and uploads the
+  `.deb` and snapshots.
+- **`packages`** (matrix): native packages in each distribution's own
+  container — **Fedora** (`.rpm`), **openSUSE Tumbleweed** (`.rpm`) and
+  **Arch Linux** (`.pkg.tar.zst`), plus the Debian/Ubuntu `.deb` from the
+  `test` job — so every package is built and linked against that
+  distribution's Qt 6/mpv stack.
+- **`appimage`** (Debian 13 container): builds the self-contained `.AppImage`
+  and smoke-tests it headlessly under Xvfb without FUSE.
+- **`release`** (on `v*` tags): downloads all package artifacts and publishes
+  them with generated release notes on the GitHub Releases page.
 
 ### Performance
 

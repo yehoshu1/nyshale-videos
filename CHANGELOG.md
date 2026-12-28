@@ -1,5 +1,39 @@
 # Changelog — Nyshale Videos
 
+## 0.3.0 (2026-12-28)
+
+First public release on GitHub.
+
+### Packaging
+
+- Native packages built in each distribution's own environment:
+  - Debian/Ubuntu `.deb` (`packaging/build-deb.sh`, Qt 6.8, shlibdeps +
+    QML module deps + `libqt6svg6`, `qt6-svg-plugins`; recommends
+    `qt6-wayland`);
+  - Fedora and openSUSE Tumbleweed `.rpm` (`packaging/build-rpm.sh`,
+    `packaging/rpm/nyshale-videos.spec.in` with per-distro Qt 6 / mpv
+    requirements);
+  - Arch Linux `.pkg.tar.zst` (`packaging/build-arch.sh`,
+    `packaging/arch/PKGBUILD.in` with `qt6-base`, `qt6-declarative`,
+    `qt6-svg`, `qt6-wayland`, `mpv`, `zlib`);
+  - universal `.AppImage` (`packaging/build-appimage.sh`): bundles Qt 6
+    libraries, QML modules, XCB/Wayland/image plugins, libmpv/FFmpeg and
+    transitive shared libraries, `AppRun`, `qt.conf`, desktop entry and icon.
+- Built and verified locally in Debian 13, Fedora 45, openSUSE Tumbleweed and
+  Arch Linux containers; the AppImage passed a headless Xvfb smoke test
+  without FUSE.
+
+### GitHub Actions
+
+- New workflow layout: `test` (tests, snapshots, `.deb`), `packages` (matrix:
+  Fedora RPM, openSUSE RPM, Arch package), `appimage` (build + headless smoke
+  test) and `release` (tag releases with all artifacts attached on GitHub
+  Releases).
+- Repository metadata: homepage/bug tracker URLs in the AppStream metainfo,
+  desktop keywords, project URLs, README badges and download/install
+  instructions for every format. Public GitHub repository at
+  `yehoshu1/nyshale-videos`; no Code of Conduct.
+
 ## 0.2.2 (2026-12-28)
 
 ### App logo
