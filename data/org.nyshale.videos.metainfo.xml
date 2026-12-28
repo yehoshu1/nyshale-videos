@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>org.nyshale.videos</id>
+  <name>Nyshale Videos</name>
+  <summary>An IINA-inspired video player for the Nyshale desktop</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <description>
+    <p>
+      Nyshale Videos plays the films, clips and music on your PC. It grows out of
+      the Wild OS Videos libmpv engine and takes its interface and feature set from
+      IINA: a floating glass on-screen controller, docked and floating sidebars for
+      layout, video, audio and subtitles, a playlist with chapters, an inspector,
+      a music mode, picture in picture, an audio equalizer, online subtitle search,
+      playback history, customisable controls and an IINA-style settings window.
+    </p>
+    <p>
+      Everything stays on this PC: no accounts, no telemetry, no paid services.
+    </p>
+  </description>
+  <launchable type="desktop-id">org.nyshale.videos.desktop</launchable>
+  <provides>
+    <binary>nyshale-videos</binary>
+  </provides>
+  <categories>
+    <category>AudioVideo</category>
+    <category>Video</category>
+    <category>Player</category>
+  </categories>
+  <content_rating type="oars-1.1"/>
+</component>

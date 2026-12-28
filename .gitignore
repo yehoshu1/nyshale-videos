@@ -1,0 +1,9 @@
+build/
+build-deb/
+dist/
+target/
+*.user
+*.swp
+.qt/
+CMakeLists.txt.user
+CMakeCache.txt
