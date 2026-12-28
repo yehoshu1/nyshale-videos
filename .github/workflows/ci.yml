@@ -13,6 +13,10 @@ permissions:
 env:
   APP_VERSION: "0.3.0"
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
   test:
     name: Tests, snapshots and Debian .deb
