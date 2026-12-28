@@ -30,6 +30,8 @@ class VideosApp : public QObject
     Q_PROPERTY(double previewSeek READ previewSeek CONSTANT)
     Q_PROPERTY(bool previewPaused READ previewPaused CONSTANT)
     Q_PROPERTY(QString previewPath READ previewPath CONSTANT)
+    // Optional JSON state dump for UI automation tests (empty when unset).
+    Q_PROPERTY(QString stateFile READ stateFile CONSTANT)
 
 public:
     explicit VideosApp(QObject *parent = nullptr);
@@ -48,6 +50,8 @@ public:
     double previewSeek() const;
     bool previewPaused() const;
     QString previewPath() const;
+    QString stateFile() const;
+    Q_INVOKABLE void writeState(const QVariantMap &state);
 
     Q_INVOKABLE void showMain();
     // Shrinks the window to `size` in the bottom right corner, above the

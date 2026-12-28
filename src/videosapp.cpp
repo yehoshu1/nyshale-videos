@@ -8,6 +8,8 @@
 #include <QDBusMessage>
 #include <QDesktopServices>
 #include <QDir>
+#include <QJsonDocument>
+#include <QSaveFile>
 #include <QStandardPaths>
 #include <QTemporaryFile>
 #include <QTimer>
@@ -111,6 +113,24 @@ bool VideosApp::previewPaused() const
 QString VideosApp::previewPath() const
 {
     return qEnvironmentVariable("NYSHALE_VIDEOS_PREVIEW_FILE");
+}
+
+QString VideosApp::stateFile() const
+{
+    return qEnvironmentVariable("NYSHALE_VIDEOS_STATE_FILE");
+}
+
+void VideosApp::writeState(const QVariantMap &state)
+{
+    const QString path = stateFile();
+    if (path.isEmpty()) {
+        return;
+    }
+    QSaveFile file(path);
+    if (file.open(QIODevice::WriteOnly)) {
+        file.write(QJsonDocument::fromVariant(state).toJson(QJsonDocument::Compact));
+        file.commit();
+    }
 }
 
 void VideosApp::setMainWindow(QQuickWindow *window)

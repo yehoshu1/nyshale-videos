@@ -30,7 +30,32 @@ Prefs::Prefs(QObject *parent)
     const QVariantMap defs = defaults();
     for (auto it = defs.cbegin(); it != defs.cend(); ++it) {
         const QString key = QStringLiteral("Prefs/") + it.key();
-        m_settings.insert(it.key(), store.contains(key) ? store.value(key) : it.value());
+        QVariant value = store.contains(key) ? store.value(key) : it.value();
+        // Coerce the stored value to the default's type: INI files (and
+        // hand-edited configs) can hold "false" or "7" as strings.
+        switch (it.value().typeId()) {
+        case QMetaType::Bool:
+            value = value.toBool();
+            break;
+        case QMetaType::Int:
+            value = value.toInt();
+            break;
+        case QMetaType::Double:
+            value = value.toDouble();
+            break;
+        case QMetaType::QStringList:
+            value = value.toStringList();
+            break;
+        case QMetaType::QVariantList:
+            value = value.toList();
+            break;
+        case QMetaType::QString:
+            value = value.toString();
+            break;
+        default:
+            break;
+        }
+        m_settings.insert(it.key(), value);
     }
     Q_EMIT settingsChanged();
 }
@@ -70,13 +95,11 @@ QVariantMap Prefs::defaults()
     d.insert(QStringLiteral("rightSidebarTab"), QStringLiteral("layout")); // layout | video | audio | subtitles
     d.insert(QStringLiteral("leftSidebarTab"), QStringLiteral("playlist")); // playlist | chapters | plugins
     d.insert(QStringLiteral("sidebarWidth"), 360);
-    d.insert(QStringLiteral("showTitlebar"), true);
     d.insert(QStringLiteral("showOsd"), true);
 
     // General playback.
     d.insert(QStringLiteral("resumePlayback"), true);
     d.insert(QStringLiteral("keepHistory"), true);
-    d.insert(QStringLiteral("pauseOnMinimize"), false);
     d.insert(QStringLiteral("seekStep"), 5);
     d.insert(QStringLiteral("volumeStep"), 5);
 
@@ -111,7 +134,6 @@ QVariantMap Prefs::defaults()
     d.insert(QStringLiteral("subMarginX"), 25);
     d.insert(QStringLiteral("subMarginY"), 22);
     d.insert(QStringLiteral("subLanguage"), QStringLiteral("eng"));
-    d.insert(QStringLiteral("onlineSubtitleProvider"), QStringLiteral("OpenSubtitles"));
 
     // Controls.
     d.insert(QStringLiteral("singleClick"), QStringLiteral("playPause")); // playPause | toggleControls | none
@@ -121,13 +143,16 @@ QVariantMap Prefs::defaults()
 
     // Advanced.
     d.insert(QStringLiteral("extraOptions"), QString());
+    // Read on the next start: load mpv.conf and scripts from the config folder.
+    d.insert(QStringLiteral("useMpvConfig"), false);
 
     // Plugins / feature switches.
     d.insert(QStringLiteral("pluginOnlineSubtitles"), true);
     d.insert(QStringLiteral("pluginLocalSubtitles"), true);
-    d.insert(QStringLiteral("pluginHistory"), true);
     d.insert(QStringLiteral("pluginMusicMode"), true);
     d.insert(QStringLiteral("pluginThumbnails"), true);
+    d.insert(QStringLiteral("pluginScreenshots"), true);
+    d.insert(QStringLiteral("pluginEqualizer"), true);
     return d;
 }
 

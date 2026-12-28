@@ -1,5 +1,85 @@
 # Changelog — Nyshale Videos
 
+## 0.2.1 (2026-12-28)
+
+### Settings audit — every remaining setting does what it says
+
+- **Liquid Glass** switches now change the interface: OSD, on-screen
+  controller (floating capsule, solid docked bars) and sidebars switch between
+  translucent glass and opaque panels.
+- **Edge-to-Edge Video** off now docks the sidebars and inspector into their
+  own columns (the picture no longer runs underneath them), on either side as
+  chosen by Sidebar Position; the title bar spans only the picture column.
+- **Lock Window Aspect Ratio** implemented: resizing the window keeps the
+  video's aspect ratio (including the title bar), in edge-to-edge mode.
+- **Fit Window to Video** verified end-to-end (1360×800 → 16:9 + title bar).
+- Sidebar open/tab state (`rightSidebarOpen`, `rightSidebarTab`,
+  `leftSidebarOpen`, `leftSidebarTab`) is now persisted between launches.
+- **Volume step** and **wheel seek step** are applied exactly (new
+  `Player::adjustVolume`), including in the scroll-wheel handler.
+- Subtitle **margins** and **preferred language** now reach libmpv
+  (`sub-margin-x/y`, `slang`); **shadow colour** has its own swatches and
+  works (libmpv aliases `sub-shadow-color` to `sub-back-color`, which was
+  being overwritten with transparent black before).
+- **Video threads** resets to automatic (`0`) when set back to 0.
+- **Extra mpv options**: options removed from the text are restored to their
+  previous values; options still apply live and may override standard prefs.
+- `useMpvConfig`, `pluginScreenshots` and `pluginEqualizer` moved into the
+  defaults so *Reset all settings* covers them; `pluginHistory` merged into
+  `keepHistory` (the Plugins and General switches control one setting).
+- Settings values read from a config file are coerced to their default types
+  (hand-edited INI files with `false` / `7` work).
+- Removed settings that could not work honestly on Linux: *Pause when
+  minimised* (Wayland does not report minimisation), *Live Text* (macOS
+  only), the disabled *Force override all key bindings* row, the fake *Other
+  Styles* row, and unused keys `showTitlebar`, `onlineSubtitleProvider`,
+  `pluginHistory`.
+- Settings search index updated for the remaining settings.
+
+### Functionality fixes
+
+- Picture in picture: Ctrl+P now leaves PiP (the general "watching" shortcuts
+  were disabled while PiP was active; only Esc worked). PiP keeps playback,
+  seek, volume, mute, speed, loop, frame-step, subtitle-cycle and screenshot
+  shortcuts; sheets/sidebar/music/full-screen shortcuts are disabled in PiP.
+- Keyboard focus is handed back to the main surface when a sheet with a text
+  field closes (Open URL, online subtitle search, Settings), so single-key
+  shortcuts keep working after pressing Esc.
+- Frame stepping (Alt+←/→) and subtitle seeking (Shift+←/→) tested; the
+  latter now uses the real libmpv `sub-seek` command (it previously tried to
+  set a non-existent `sub-seek` property).
+- Positions are remembered correctly in all playback paths: `m_positionKnown`
+  is also set from time updates and explicit seeks, not only the
+  PLAYBACK_RESTART event (which headless/offscreen output may not deliver).
+- Playlist "Loop playlist" no longer pretends to have a next item when the
+  playlist holds a single entry.
+- Continue Watching (`Positions::recent`) only lists videos with a remembered
+  position or a watched mark; entries reset with "start from the beginning"
+  drop off the shelf.
+- Library sorting is natural and locale-independent ("Episode 2" before
+  "Episode 10") even under C/POSIX locales.
+- OpenSubtitles search refuses to run when the Online Subtitles plugin is
+  switched off (enforced in `Player` as well as the sheet).
+
+### Tests and CI
+
+- New `tests/tst_videos.cpp` (Qt Test, 12 functions) covering preferences and
+  persistence, every Prefs → libmpv mapping, playback/playlist/track
+  operations, picture/speed/delay/loop controls, subtitles and local
+  matching, equalizer, screenshots (PNG/JPEG and plugin switch), history and
+  resume gating, subtitle matching, library tools. A hidden `VideoOutput`
+  window gives mpv its real OpenGL render context.
+- New `tests/ui_smoke.py` (131 checks): launches the real binary under Xvfb,
+  drives it with xdotool (keyboard and mouse) and asserts on a JSON state
+  dump enabled by `NYSHALE_VIDEOS_STATE_FILE`. Covers shortcuts, clicks,
+  double clicks, wheel, right-click, OSC layouts, panels, sheets, PiP, full
+  screen, OSD/auto-hide, aspect lock, Fit Window, docked/edge-to-edge modes,
+  mpv.conf loading and window controls.
+- CI runs both suites and still builds the `.deb` and renders the headless
+  UI snapshots.
+- New reference captures: Top/Bottom OSC, light theme, solid panels,
+  edge-to-edge off; settings screenshots refreshed.
+
 ## 0.2.0 (2026-12-28)
 
 First standalone release, extracted from the Nyshale monorepo
@@ -45,7 +125,6 @@ First standalone release, extracted from the Nyshale monorepo
 - IINA JavaScript plugin runtime and plugin store are not implemented.
 - Key bindings are fixed to a Linux-adapted IINA table (read-only in Settings).
 - Timeline hover shows time/chapter, not per-frame thumbnails.
-- Live Text is shown disabled (macOS-only feature).
 - Some chaptered MKV files fall back to a placeholder library cover.
 - PiP uses a KWin script when KWin is present, otherwise the X11 keep-above
   hint; Niri window rules are configured on the Nyshale shell side.

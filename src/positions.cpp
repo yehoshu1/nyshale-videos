@@ -129,6 +129,15 @@ QStringList Positions::recent(int count) const
         if (paths.size() >= count) {
             break;
         }
+        const auto it = m_entries.constFind(item.second);
+        if (it == m_entries.cend()) {
+            continue;
+        }
+        // Only videos with somewhere to continue from, or already watched;
+        // entries reset with "start from the beginning" drop off the shelf.
+        if (!it->watched && it->position < minimumResume) {
+            continue;
+        }
         if (QFileInfo::exists(item.second)) {
             paths.append(item.second);
         }

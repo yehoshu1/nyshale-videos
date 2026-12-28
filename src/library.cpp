@@ -9,6 +9,7 @@
 #include <QDir>
 #include <QDirIterator>
 #include <QFileInfo>
+#include <QLocale>
 #include <QSet>
 #include <QUrl>
 
@@ -34,7 +35,9 @@ QCollator &collator()
 {
     // "Episode 2" before "Episode 10", as Files sorts.
     static QCollator c = [] {
-        QCollator made;
+        // A fixed locale so "Episode 2" sorts before "Episode 10" even when
+        // the session locale is C/POSIX (where QCollator has no numeric rules).
+        QCollator made(QLocale(QLocale::English, QLocale::UnitedStates));
         made.setNumericMode(true);
         made.setCaseSensitivity(Qt::CaseInsensitive);
         return made;

@@ -10,7 +10,7 @@
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-VERSION=${VERSION:-0.2.0}
+VERSION=${VERSION:-0.2.1}
 OUT_DIR=${OUT_DIR:-$ROOT/dist}
 BUILD_DIR=${BUILD_DIR:-$ROOT/build-deb}
 ARCH=${ARCH:-$(dpkg --print-architecture)}

@@ -8,6 +8,11 @@ Rectangle {
     id: root
 
     property real panelWidth: 328
+    // Docked into the window layout (edge-to-edge video off) rather than
+    // floating over the picture.
+    property bool floating: true
+    property bool cornerLeft: true
+    readonly property bool liquid: Prefs.settings["liquidSidebar"] !== false
     readonly property string tab: Ui.leftTab
     readonly property var playlistItems: {
         return Player.playlistIndex >= -1 ? Player.playlist : []
@@ -17,13 +22,18 @@ Rectangle {
     }
 
     width: panelWidth
-    radius: 18
-    color: Theme.glassStrong
-    border.width: 1
+    radius: floating ? 18 : 0
+    topLeftRadius: floating ? radius : (cornerLeft ? 12 : 0)
+    bottomLeftRadius: floating ? radius : (cornerLeft ? 12 : 0)
+    topRightRadius: floating ? radius : (cornerLeft ? 0 : 12)
+    bottomRightRadius: floating ? radius : (cornerLeft ? 0 : 12)
+    color: floating ? (liquid ? Theme.glassStrong : (Theme.dark ? "#242427" : "#f1f1f4")) : Theme.sidebarBg
+    border.width: floating ? 1 : 0
     border.color: Theme.glassBorder
     clip: true
 
     Rectangle {
+        visible: root.floating && root.liquid
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
@@ -464,7 +474,7 @@ Rectangle {
                             model: [
                                 { icon: "globe", title: "Online Subtitles", subtitle: "Search OpenSubtitles and load the result beside the video", key: "pluginOnlineSubtitles" },
                                 { icon: "subtitles", title: "Local Subtitles", subtitle: "Pick up .srt, .ass and .vtt files named after the video", key: "pluginLocalSubtitles" },
-                                { icon: "history", title: "Playback History", subtitle: "Remember where you stopped and list recent videos", key: "pluginHistory" },
+                                { icon: "history", title: "Playback History", subtitle: "Remember where you stopped and list recent videos", key: "keepHistory" },
                                 { icon: "music", title: "Music Mode", subtitle: "Play audio and concerts in a focused music layout", key: "pluginMusicMode" },
                                 { icon: "movie", title: "Thumbnails", subtitle: "Draw covers for videos in the welcome library", key: "pluginThumbnails" },
                                 { icon: "camera", title: "Screenshots", subtitle: "Save the current frame to Pictures/Screenshots", key: "pluginScreenshots" },

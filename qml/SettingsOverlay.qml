@@ -13,6 +13,8 @@ Rectangle {
     z: 85
     color: Theme.scrim
 
+    onVisibleChanged: if (!visible) searchInput.focus = false
+
     // Clicking the scrim closes Settings.
     MouseArea {
         anchors.fill: parent
@@ -28,7 +30,6 @@ Rectangle {
         ] },
         { key: "video", label: "Video", icon: "landscape", subs: [
             { label: "Decoding", target: "decoding" },
-            { label: "Live Text", target: "livetext" },
             { label: "Color and HDR", target: "color" },
             { label: "Picture", target: "picture" }
         ] },
@@ -58,6 +59,8 @@ Rectangle {
         { cat: "interface", title: "Theme (Dark, Light, Auto)", icon: "contrast" },
         { cat: "interface", title: "Liquid Glass (OSD, OSC, Sidebar)", icon: "glass-layers" },
         { cat: "interface", title: "Compact Interface", icon: "layout-lines" },
+        { cat: "interface", title: "Show on-screen display messages", icon: "monitor" },
+        { cat: "interface", title: "Settings sidebar width", icon: "sidebar" },
         { cat: "interface", title: "On Screen Controller position", icon: "osc-floating" },
         { cat: "interface", title: "Sidebar Position", icon: "sidebar-right" },
         { cat: "video", title: "Number of threads", icon: "chip" },
@@ -469,17 +472,6 @@ Rectangle {
                                         Toggle { checked: Prefs.settings["keepHistory"] !== false; onToggled: v => Prefs.setValue("keepHistory", v) }
                                     }
                                 }
-                                Divider {}
-                                Item {
-                                    width: parent.width
-                                    height: 52
-                                    SettingRow {
-                                        anchors.fill: parent
-                                        title: "Pause when minimised"
-                                        subtitle: "Pause the picture while the window is minimised."
-                                        Toggle { checked: Prefs.settings["pauseOnMinimize"] === true; onToggled: v => Prefs.setValue("pauseOnMinimize", v) }
-                                    }
-                                }
                             }
                         }
 
@@ -557,7 +549,7 @@ Rectangle {
                                     Column {
                                         anchors.verticalCenter: parent.verticalCenter
                                         spacing: 1
-                                        Text { text: "Nyshale Videos 0.2.0"; color: Theme.text; font.family: Theme.fontFamily; font.pixelSize: 14; font.weight: Font.DemiBold }
+                                        Text { text: "Nyshale Videos 0.2.1"; color: Theme.text; font.family: Theme.fontFamily; font.pixelSize: 14; font.weight: Font.DemiBold }
                                         Text { text: "An IINA-inspired video player on the Wild OS Videos libmpv engine"; color: Theme.text2; font.family: Theme.fontFamily; font.pixelSize: 12 }
                                     }
                                 }
@@ -682,7 +674,7 @@ Rectangle {
                                     SettingRow {
                                         anchors.fill: parent
                                         icon: "monitor"
-                                        title: "Show On Screen Display while changing settings"
+                                        title: "Show on-screen display messages"
                                         Toggle { checked: Prefs.settings["showOsd"] !== false; onToggled: v => Prefs.setValue("showOsd", v) }
                                     }
                                 }
@@ -934,26 +926,6 @@ Rectangle {
                                     }
                                 }
                                 Item { width: 1; height: 8 }
-                            }
-                        }
-
-                        Text { text: "Live Text"; color: Theme.text2; font.family: Theme.fontFamily; font.pixelSize: 15; font.weight: Font.DemiBold }
-                        GlassCard {
-                            width: parent.width
-                            Column {
-                                x: 16
-                                width: parent.width - 32
-                                Item {
-                                    width: parent.width
-                                    height: 64
-                                    SettingRow {
-                                        anchors.fill: parent
-                                        icon: "text"
-                                        title: "Live Text"
-                                        subtitle: "Show a Live Text overlay on paused frames. Not available in this Linux build (macOS 13+ feature)."
-                                        Toggle { checked: false; enabled: false }
-                                    }
-                                }
                             }
                         }
 
@@ -1341,7 +1313,7 @@ Rectangle {
                                     visible: Number(Prefs.settings["subBorderStyle"] ?? 1) === 1
                                     RowLayout {
                                         anchors.fill: parent
-                                        spacing: 10
+                                        spacing: 8
                                         Icon { name: "text"; size: 16; color: Theme.text2; Layout.preferredWidth: 18 }
                                         Text { text: "Shadow"; color: Theme.text; font.family: Theme.fontFamily; font.pixelSize: 14; font.weight: Font.Medium; Layout.fillWidth: true }
                                         Text { text: "Offset"; color: Theme.text2; font.family: Theme.fontFamily; font.pixelSize: 12 }
@@ -1351,29 +1323,30 @@ Rectangle {
                                             value: Prefs.settings["subShadowOffset"] || 0
                                             onChanged: v => Prefs.setValue("subShadowOffset", v)
                                         }
+                                        Text { text: "Colour"; color: Theme.text2; font.family: Theme.fontFamily; font.pixelSize: 12 }
+                                        Row {
+                                            spacing: 5
+                                            Repeater {
+                                                model: ["#000000", "#ffffff", "#1c3d63"]
+                                                Rectangle {
+                                                    width: 22
+                                                    height: 22
+                                                    radius: 11
+                                                    color: modelData
+                                                    border.width: (Prefs.settings["subShadowColor"] || "#000000").toLowerCase() === modelData ? 2 : 1
+                                                    border.color: (Prefs.settings["subShadowColor"] || "#000000").toLowerCase() === modelData ? Theme.accent : Qt.rgba(1, 1, 1, 0.22)
+                                                    MouseArea {
+                                                        anchors.fill: parent
+                                                        cursorShape: Qt.PointingHandCursor
+                                                        onClicked: Prefs.setValue("subShadowColor", modelData)
+                                                    }
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                                 Divider {}
 
-                                Item {
-                                    width: parent.width
-                                    height: 42
-                                    RowLayout {
-                                        anchors.fill: parent
-                                        spacing: 10
-                                        Text { text: "Abc"; color: Theme.text2; font.family: Theme.fontFamily; font.pixelSize: 13; font.weight: Font.DemiBold; Layout.preferredWidth: 18 }
-                                        Text { text: "Other Styles"; color: Theme.text; font.family: Theme.fontFamily; font.pixelSize: 14; font.weight: Font.Medium; Layout.fillWidth: true }
-                                        Icon { name: "chevron-right"; size: 14; color: Theme.text3 }
-                                    }
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            Player.setOption("sub-bold", "yes")
-                                            Ui.osd("Bold subtitles toggled", "text", -1)
-                                        }
-                                    }
-                                }
                             }
                         }
 
@@ -1670,7 +1643,7 @@ Rectangle {
                                         anchors.fill: parent
                                         icon: "speed"
                                         title: "Seek step"
-                                        subtitle: "Used by the arrow keys and the wheel when set to seek."
+                                        subtitle: "Used by the left and right arrow keys."
                                         SliderWithValue { from: 1; to: 60; step: 1; value: Prefs.settings["seekStep"] || 5; suffix: " s"; onChange: v => Prefs.setValue("seekStep", Math.round(v)) }
                                     }
                                 }
@@ -1820,18 +1793,6 @@ Rectangle {
                                         Toggle { checked: Prefs.settings["useMpvConfig"] === true; onToggled: v => Prefs.setValue("useMpvConfig", v) }
                                     }
                                 }
-                                Divider {}
-                                Item {
-                                    width: parent.width
-                                    height: 52
-                                    SettingRow {
-                                        anchors.fill: parent
-                                        icon: "chip"
-                                        title: "Force override all key bindings"
-                                        subtitle: "Skip custom key bindings from input.conf (not used; shortcuts live in the app)."
-                                        Toggle { checked: true; enabled: false }
-                                    }
-                                }
                             }
                         }
 
@@ -1946,7 +1907,7 @@ Rectangle {
                                     model: [
                                         { icon: "globe", title: "Online Subtitles", subtitle: "Search OpenSubtitles and load the result beside the video", key: "pluginOnlineSubtitles" },
                                         { icon: "subtitles", title: "Local Subtitles", subtitle: "Pick up .srt, .ass and .vtt files named after the video", key: "pluginLocalSubtitles" },
-                                        { icon: "history", title: "Playback History", subtitle: "Remember where you stopped and list recent videos", key: "pluginHistory" },
+                                        { icon: "history", title: "Playback History", subtitle: "Remember where you stopped and list recent videos", key: "keepHistory" },
                                         { icon: "music", title: "Music Mode", subtitle: "Play audio and concerts in a focused music layout", key: "pluginMusicMode" },
                                         { icon: "movie", title: "Thumbnails", subtitle: "Draw covers for videos in the welcome library", key: "pluginThumbnails" },
                                         { icon: "camera", title: "Screenshots", subtitle: "Save the current frame to Pictures/Screenshots", key: "pluginScreenshots" },

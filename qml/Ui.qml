@@ -11,10 +11,14 @@ QtObject {
     // Right sidebar (IINA 1.5's Layout / Video / Audio / Subtitles tabs).
     property bool rightOpen: Prefs.settings["rightSidebarOpen"] !== false
     property string rightTab: Prefs.settings["rightSidebarTab"] || "layout"
+    onRightOpenChanged: if (!demoMode) Prefs.setValue("rightSidebarOpen", rightOpen)
+    onRightTabChanged: if (!demoMode) Prefs.setValue("rightSidebarTab", rightTab)
 
     // Left sidebar: playlist, chapters or plugins (or history when nothing plays).
     property bool leftOpen: Prefs.settings["leftSidebarOpen"] === true
     property string leftTab: Prefs.settings["leftSidebarTab"] || "playlist"
+    onLeftOpenChanged: if (!demoMode) Prefs.setValue("leftSidebarOpen", leftOpen)
+    onLeftTabChanged: if (!demoMode) Prefs.setValue("leftSidebarTab", leftTab)
 
     // The docked inspector column (Jump / Playback Info / Filters / History).
     property bool inspectorOpen: false

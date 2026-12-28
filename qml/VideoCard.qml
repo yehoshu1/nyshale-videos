@@ -22,13 +22,15 @@ Item {
 
     property var thumbInfo: ({})
     property bool hovered: false
+    readonly property bool thumbsEnabled: Prefs.settings["pluginThumbnails"] !== false
 
     function refresh() {
-        if (root.path.length > 0 && Prefs.settings["pluginThumbnails"] !== false)
+        if (root.path.length > 0 && root.thumbsEnabled)
             thumbInfo = Thumbnails.info(root.path)
         else
             thumbInfo = ({})
     }
+    onThumbsEnabledChanged: refresh()
 
     Component.onCompleted: refresh()
     onPathChanged: refresh()

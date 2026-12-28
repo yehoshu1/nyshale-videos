@@ -107,6 +107,7 @@ Rectangle {
                 startSearch()
         } else {
             searching = false
+            searchField.focus = false
         }
     }
     onQueryChanged: {} // editable without resetting

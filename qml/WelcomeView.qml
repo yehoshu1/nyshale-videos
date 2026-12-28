@@ -89,7 +89,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 0
                     Text { text: "Nyshale Videos"; color: Theme.text; font.family: Theme.fontFamily; font.pixelSize: 14; font.weight: Font.Bold }
-                    Text { text: "Version 0.2.0 · IINA-inspired"; color: Theme.text3; font.family: Theme.fontFamily; font.pixelSize: 10 }
+                    Text { text: "Version 0.2.1 · IINA-inspired"; color: Theme.text3; font.family: Theme.fontFamily; font.pixelSize: 10 }
                 }
             }
 

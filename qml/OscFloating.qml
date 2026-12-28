@@ -11,22 +11,24 @@ Rectangle {
     property bool compact: Prefs.settings["compactInterface"] === true
     property bool pip: false
     property real preferredWidth: compact ? 420 : 480
+    readonly property bool liquid: Prefs.settings["liquidOsc"] !== false
 
     width: Math.min(preferredWidth, 560)
     height: layout.implicitHeight + (compact ? 14 : 18)
     radius: compact ? 12 : 15
-    color: "transparent"
-    border.width: 1
+    color: liquid ? "transparent" : "#1c1c1e"
+    border.width: liquid ? 1 : 0
     border.color: Theme.oscBorder
 
     gradient: Gradient {
-        GradientStop { position: 0; color: Qt.rgba(0.24, 0.24, 0.26, 0.72) }
-        GradientStop { position: 0.5; color: Qt.rgba(0.19, 0.19, 0.21, 0.64) }
-        GradientStop { position: 1; color: Qt.rgba(0.15, 0.15, 0.17, 0.72) }
+        GradientStop { position: 0; color: root.liquid ? Qt.rgba(0.24, 0.24, 0.26, 0.72) : "#252528" }
+        GradientStop { position: 0.5; color: root.liquid ? Qt.rgba(0.19, 0.19, 0.21, 0.64) : "#1f1f22" }
+        GradientStop { position: 1; color: root.liquid ? Qt.rgba(0.15, 0.15, 0.17, 0.72) : "#19191c" }
     }
 
     // A soft inner top highlight, the "liquid glass" edge.
     Rectangle {
+        visible: root.liquid
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top

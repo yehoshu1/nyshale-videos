@@ -376,6 +376,9 @@ void Player::handleEvent(const mpv_event *event)
             break;
         }
         case TimeProperty:
+            if (has && m_loaded) {
+                m_positionKnown = true;
+            }
             setPositionValue(has ? *static_cast<double *>(property->data) : 0, false);
             break;
         case DurationProperty: {
@@ -410,8 +413,7 @@ void Player::handleEvent(const mpv_event *event)
             const bool ended = has && *static_cast<int *>(property->data) != 0;
             if (ended != m_ended) {
                 m_ended = ended;
-                if (ended && m_duration > 0 && Prefs::instance()->settings().value(QStringLiteral("keepHistory"), true).toBool()
-                    && Prefs::instance()->settings().value(QStringLiteral("pluginHistory"), true).toBool()) {
+                if (ended && m_duration > 0 && Prefs::instance()->settings().value(QStringLiteral("keepHistory"), true).toBool()) {
                     Positions::instance()->markWatched(m_path, m_duration);
                 }
                 Q_EMIT playingChanged();
@@ -801,7 +803,7 @@ void Player::open(const QString &pathOrUrl)
     rememberPosition();
 
     const QVariantMap prefs = Prefs::instance()->settings();
-    const bool keepHistory = prefs.value(QStringLiteral("keepHistory"), true).toBool() && prefs.value(QStringLiteral("pluginHistory"), true).toBool();
+    const bool keepHistory = prefs.value(QStringLiteral("keepHistory"), true).toBool();
     m_resumeAt = local && keepHistory && prefs.value(QStringLiteral("resumePlayback"), true).toBool()
         ? Positions::instance()->resumeAt(path)
         : 0;
@@ -822,6 +824,8 @@ void Player::open(const QString &pathOrUrl)
     m_subtitleTrack = 0;
     m_videoCodec.clear();
     m_audioCodec.clear();
+    m_sourceWidth = 0;
+    m_sourceHeight = 0;
     m_hasVideo = false;
     m_mediaTitle.clear();
     m_mediaArtist.clear();
@@ -982,6 +986,7 @@ void Player::seek(double seconds)
         return;
     }
     const double to = m_duration > 0 ? std::clamp(seconds, 0.0, m_duration) : std::max(0.0, seconds);
+    m_positionKnown = true;
     setPositionValue(to, true);
     command({QStringLiteral("seek"), to, QStringLiteral("absolute+exact")});
 }
@@ -1090,10 +1095,27 @@ void Player::setVolume(int volume)
 
 void Player::stepVolume(int steps)
 {
-    if (m_muted && steps > 0) {
+    adjustVolume(steps * 5);
+}
+
+void Player::adjustVolume(int delta)
+{
+    if (m_muted && delta > 0) {
         setMuted(false);
     }
-    setVolume(m_volume + steps * 5);
+    setVolume(m_volume + delta);
+}
+
+void Player::subSeek(int direction)
+{
+    if (!m_loaded) {
+        return;
+    }
+    if (m_subtitleTracks.isEmpty() || m_subtitleTrack == 0) {
+        Q_EMIT notice(tr("No subtitles are shown"));
+        return;
+    }
+    command({QStringLiteral("sub-seek"), direction < 0 ? -1 : 1});
 }
 
 void Player::setMuted(bool muted)
@@ -1191,7 +1213,7 @@ void Player::rememberPosition()
     // Until the first frame plays the position still reads 0, and noting
     // that would wipe the place a reopened video was picked up from.
     const QVariantMap prefs = Prefs::instance()->settings();
-    if (!prefs.value(QStringLiteral("keepHistory"), true).toBool() || !prefs.value(QStringLiteral("pluginHistory"), true).toBool()) {
+    if (!prefs.value(QStringLiteral("keepHistory"), true).toBool()) {
         return;
     }
     if (!m_path.isEmpty() && m_loaded && m_positionKnown && m_duration > 0) {
@@ -1320,6 +1342,10 @@ QStringList Player::localSubtitles() const
 
 void Player::searchOnlineSubtitles(const QString &query, const QString &language)
 {
+    if (!Prefs::instance()->settings().value(QStringLiteral("pluginOnlineSubtitles"), true).toBool()) {
+        Q_EMIT onlineSubtitlesFailed(tr("Online subtitle search is switched off in Plugins."));
+        return;
+    }
     QString cleaned = query.trimmed();
     if (cleaned.isEmpty()) {
         cleaned = QFileInfo(title()).completeBaseName();
@@ -1670,9 +1696,57 @@ void Player::setEqualizer(const QVariantList &gains)
     applyEqualizer(gains);
 }
 
+QString Player::mpvProperty(const QString &name) const
+{
+    if (!m_mpv || name.isEmpty()) {
+        return {};
+    }
+    char *value = mpv_get_property_string(m_mpv, name.toUtf8().constData());
+    const QString result = value ? QString::fromUtf8(value) : QString();
+    mpv_free(value);
+    return result;
+}
+
 void Player::applyPreferences()
 {
     const QVariantMap p = Prefs::instance()->settings();
+
+    // Extra mpv options, one `name=value` per line. The value each option
+    // had before is remembered, so removing a line restores it.
+    const QString extra = p.value(QStringLiteral("extraOptions")).toString();
+    QList<QPair<QString, QString>> extraPairs;
+    {
+        const QStringList lines = extra.split(QLatin1Char('\n'));
+        for (const QString &raw : lines) {
+            const QString line = raw.trimmed();
+            if (line.isEmpty() || line.startsWith(QLatin1Char('#'))) {
+                continue;
+            }
+            const qsizetype eq = line.indexOf(QLatin1Char('='));
+            if (eq <= 0) {
+                continue;
+            }
+            extraPairs.append({line.left(eq).trimmed(), line.mid(eq + 1).trimmed()});
+        }
+    }
+    if (extra != m_lastExtraOptions) {
+        m_lastExtraOptions = extra;
+        QStringList newKeys;
+        for (const auto &pair : std::as_const(extraPairs)) {
+            newKeys.append(pair.first);
+        }
+        const QStringList savedKeys = m_extraSaved.keys();
+        for (const QString &oldKey : savedKeys) {
+            if (newKeys.contains(oldKey)) {
+                continue;
+            }
+            const QString previous = m_extraSaved.take(oldKey);
+            if (!previous.isEmpty()) {
+                setOption(oldKey, previous);
+            }
+        }
+    }
+
     const QString hw = p.value(QStringLiteral("hardwareDecoding"), QStringLiteral("auto")).toString();
     if (hw == QLatin1String("disabled")) {
         setOption(QStringLiteral("hwdec"), QStringLiteral("no"));
@@ -1702,12 +1776,14 @@ void Player::applyPreferences()
         setOption(QStringLiteral("sub-border-size"), 0);
         setOption(QStringLiteral("sub-shadow-offset"), 0);
         setOption(QStringLiteral("sub-back-color"), borderColor);
+        setOption(QStringLiteral("sub-border-color"), borderColor);
     } else if (borderStyle == 1) {
         setOption(QStringLiteral("sub-border-size"), borderSize);
         setOption(QStringLiteral("sub-border-color"), borderColor);
         setOption(QStringLiteral("sub-shadow-offset"), shadowOffset);
+        // libmpv aliases sub-shadow-color to sub-back-color; do not reset
+        // sub-back-color afterwards or the shadow loses its colour.
         setOption(QStringLiteral("sub-shadow-color"), shadowColor);
-        setOption(QStringLiteral("sub-back-color"), QStringLiteral("#00000000"));
     } else {
         setOption(QStringLiteral("sub-border-size"), 0);
         setOption(QStringLiteral("sub-shadow-offset"), 0);
@@ -1715,29 +1791,26 @@ void Player::applyPreferences()
     }
     setOption(QStringLiteral("sub-align-x"), p.value(QStringLiteral("subAlignX"), QStringLiteral("center")).toString());
     setOption(QStringLiteral("sub-pos"), p.value(QStringLiteral("subVerticalPosition"), 100).toInt());
+    setOption(QStringLiteral("sub-margin-x"), p.value(QStringLiteral("subMarginX"), 25).toInt());
+    setOption(QStringLiteral("sub-margin-y"), p.value(QStringLiteral("subMarginY"), 22).toInt());
+    const QString subLang = p.value(QStringLiteral("subLanguage"), QStringLiteral("eng")).toString().trimmed();
+    setOption(QStringLiteral("slang"), subLang.isEmpty() ? QStringLiteral("auto") : subLang);
     const bool autoSubs = p.value(QStringLiteral("autoLoadSubtitles"), true).toBool() && p.value(QStringLiteral("pluginLocalSubtitles"), true).toBool();
     setOption(QStringLiteral("sub-auto"), autoSubs ? QStringLiteral("fuzzy") : QStringLiteral("no"));
+    // 0 means automatic, as in IINA's "Default: 0 (Auto)".
     const int threads = p.value(QStringLiteral("videoThreads"), 0).toInt();
-    if (threads > 0) {
-        setOption(QStringLiteral("vd-lavc-threads"), threads);
-    }
+    setOption(QStringLiteral("vd-lavc-threads"), QString::number(std::max(0, threads)));
 
-    // Extra mpv options, one `name=value` per line.
-    const QString extra = p.value(QStringLiteral("extraOptions")).toString();
-    if (extra != m_lastExtraOptions) {
-        m_lastExtraOptions = extra;
-        const QStringList lines = extra.split(QLatin1Char('\n'));
-        for (const QString &raw : lines) {
-            const QString line = raw.trimmed();
-            if (line.isEmpty() || line.startsWith(QLatin1Char('#'))) {
-                continue;
+    // Apply the extra mpv options after the standard ones so they can
+    // override them. The first time a key is applied, remember its value.
+    for (const auto &pair : std::as_const(extraPairs)) {
+        if (!m_extraSaved.contains(pair.first)) {
+            const QString current = mpvProperty(pair.first);
+            if (!current.isEmpty()) {
+                m_extraSaved.insert(pair.first, current);
             }
-            const qsizetype eq = line.indexOf(QLatin1Char('='));
-            if (eq <= 0) {
-                continue;
-            }
-            setOption(line.left(eq).trimmed(), line.mid(eq + 1).trimmed());
         }
+        setOption(pair.first, pair.second);
     }
 
     applyEqualizer(p.value(QStringLiteral("eqGains")).toList());

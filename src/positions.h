@@ -44,7 +44,8 @@ public:
     // From the right-click menu: marks a video watched, or forgets where
     // it was so it starts from the beginning.
     Q_INVOKABLE void setWatched(const QString &path, bool watched);
-    // The most recently played videos that still exist, newest first.
+    // The most recently played videos that still exist and have a remembered
+    // position or are watched, newest first (the Continue Watching shelf).
     Q_INVOKABLE QStringList recent(int count) const;
     // Full playback history, newest first: [{ path, title, fileName, folder,
     // position, duration, watched, at, progress, exists }].

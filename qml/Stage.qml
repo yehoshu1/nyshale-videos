@@ -234,7 +234,7 @@ Item {
             stage.wake()
             const action = Prefs.settings["scrollAction"] || "volume"
             if (action === "volume") {
-                Player.stepVolume(steps * Math.round((Prefs.settings["volumeStep"] || 5) / 5))
+                Player.adjustVolume(steps * Math.round(Prefs.settings["volumeStep"] || 5))
                 stage.flash("Volume " + Player.volume + "%", Player.volume === 0 || Player.muted ? "volume-mute" : "volume", Player.volume / 100)
             } else if (action === "seek") {
                 const delta = steps * (Prefs.settings["wheelSeekStep"] || 5)
@@ -261,6 +261,9 @@ Item {
     readonly property string oscPosition: Prefs.settings["oscPosition"] || "floating"
     readonly property bool oscActive: Player.loaded && stage.controlsAllowed && !Ui.musicMode && !Ui.miniMode
     readonly property bool compactOsc: Prefs.settings["compactInterface"] === true
+    readonly property bool oscFloatingVisible: oscFloating.visible
+    readonly property bool oscTopVisible: oscTop.visible
+    readonly property bool oscBottomVisible: oscBottom.visible
 
     OscFloating {
         id: oscFloating
@@ -349,8 +352,9 @@ Item {
         width: Math.max(150, Math.max(osdRow.implicitWidth, 150) + 34)
         height: Ui.osdValue >= 0 ? 66 : 46
         radius: 14
-        color: Qt.rgba(0.0941, 0.0941, 0.1059, 0.80)
-        border.width: 1
+        // Liquid Glass (translucent, with a bright edge) or a solid pill.
+        color: Prefs.settings["liquidOsd"] !== false ? Qt.rgba(0.0941, 0.0941, 0.1059, 0.80) : "#1c1c1e"
+        border.width: Prefs.settings["liquidOsd"] !== false ? 1 : 0
         border.color: Qt.rgba(1, 1, 1, 0.14)
 
         Column {

@@ -26,6 +26,8 @@ Rectangle {
             if (Ui.demoMode && urlText.length === 0)
                 urlText = "https://download.blender.org/peach/bigbuckbunny_movies/BigBuckBunny_320x180.mp4"
             urlField.forceActiveFocus()
+        } else {
+            urlField.focus = false
         }
     }
 

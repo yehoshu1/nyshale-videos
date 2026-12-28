@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QElapsedTimer>
+#include <QHash>
 #include <QObject>
 #include <QQmlEngine>
 #include <QStringList>
@@ -174,6 +175,10 @@ public:
     Q_INVOKABLE void cycleAudioTracks();
     Q_INVOKABLE void stepSpeed(int steps);
     Q_INVOKABLE void stepVolume(int steps);
+    // Adds an exact percentage (volumeStep can be any value 1-20).
+    Q_INVOKABLE void adjustVolume(int delta);
+    // Next / previous subtitle line, as Shift+Left / Shift+Right.
+    Q_INVOKABLE void subSeek(int direction);
     // The chapter at a time, for the seek bar's tooltip; "" if none.
     Q_INVOKABLE QString chapterAt(double seconds) const;
     Q_INVOKABLE int chapterIndexAt(double seconds) const;
@@ -195,6 +200,8 @@ public:
     Q_INVOKABLE void setOption(const QString &name, const QVariant &value);
     Q_INVOKABLE void setEqualizer(const QVariantList &gains);
     Q_INVOKABLE void applyPreferences();
+    // Reads any libmpv property as a string (used by the UI test state dump).
+    Q_INVOKABLE QString mpvProperty(const QString &name) const;
 
     // Playlist editing (turns the current folder list into a queue when
     // needed, so edits stick for this session).
@@ -311,6 +318,8 @@ private:
 
     QNetworkAccessManager *m_network = nullptr;
     QString m_lastExtraOptions;
+    // Values the extra mpv options overrode, so removing a line restores them.
+    QHash<QString, QString> m_extraSaved;
 
     QElapsedTimer m_positionClock;
     QTimer m_remember;

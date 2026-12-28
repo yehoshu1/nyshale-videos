@@ -38,21 +38,82 @@ Window {
 
     readonly property bool watching: Player.path.length > 0
     readonly property bool showPlayer: watching && !forceWelcome
-    readonly property bool dockedLayout: showPlayer && Ui.inspectorOpen && !Ui.fullscreen && !Ui.pip && !Ui.musicMode && !Ui.miniMode
+    readonly property bool edgeToEdge: Prefs.settings["edgeToEdge"] !== false
+    readonly property bool lockAspect: Prefs.settings["lockAspectRatio"] === true
+    readonly property string settingsSide: Prefs.settings["settingsSide"] || "right"
+    readonly property string playlistSide: Ui.leftTab === "plugins" ? (Prefs.settings["pluginsSide"] || "left") : (Prefs.settings["playlistSide"] || "left")
     readonly property bool titleBarVisible: showPlayer ? (!Ui.fullscreen && !Ui.pip) : !Ui.pip
     readonly property real sideWidth: Math.max(300, Math.min(480, Number(Prefs.settings["sidebarWidth"] || 352)))
-    readonly property real leftColWidth: dockedLayout ? Theme.inspectorWidth : 0
-    readonly property real rightColWidth: dockedLayout && Ui.rightOpen ? sideWidth : 0
-    readonly property bool floatingSidebars: !dockedLayout && !Ui.pip
-    readonly property bool rightFloating: showPlayer && Ui.rightOpen && floatingSidebars && !Ui.musicMode && !Ui.miniMode && !forceWelcome
-    readonly property string settingsSide: Prefs.settings["settingsSide"] || "right"
-    readonly property bool playlistFloating: showPlayer && Ui.leftOpen && floatingSidebars && !Ui.miniMode && !forceWelcome
-    readonly property string playlistSide: Ui.leftTab === "plugins" ? (Prefs.settings["pluginsSide"] || "left") : (Prefs.settings["playlistSide"] || "left")
-    readonly property real insetLeft: (rightFloating && settingsSide === "left" ? sideWidth + 28 : 0) + (playlistFloating && playlistSide === "left" ? 356 : 0)
-    readonly property real insetRight: (rightFloating && settingsSide === "right" ? sideWidth + 28 : 0) + (playlistFloating && playlistSide === "right" ? 356 : 0)
+    readonly property real playlistWidth: 328
+    // Docked UI: sidebars take their own columns (when Edge-to-Edge Video is
+    // off), or when the inspector is opened (the inspector is always docked).
+    readonly property bool dockedMode: showPlayer && !Ui.fullscreen && !Ui.pip && !Ui.musicMode && !Ui.miniMode && (Ui.inspectorOpen || !edgeToEdge)
+    readonly property bool dockedInspector: dockedMode && Ui.inspectorOpen
+    readonly property bool playlistShown: showPlayer && Ui.leftOpen && !Ui.pip && !Ui.miniMode && !forceWelcome
+    readonly property bool playlistDocked: dockedMode && Ui.leftOpen
+    readonly property bool playlistFloating: playlistShown && !playlistDocked
+    readonly property bool rightDocked: dockedMode && Ui.rightOpen
+    readonly property bool rightFloating: showPlayer && Ui.rightOpen && !dockedMode && !Ui.pip && !Ui.musicMode && !Ui.miniMode && !forceWelcome
+    readonly property real leftColWidth: (dockedInspector ? Theme.inspectorWidth : 0)
+                                            + (playlistDocked && playlistSide === "left" ? playlistWidth : 0)
+                                            + (rightDocked && settingsSide === "left" ? sideWidth : 0)
+    readonly property real rightColWidth: (playlistDocked && playlistSide === "right" ? playlistWidth : 0)
+                                            + (rightDocked && settingsSide === "right" ? sideWidth : 0)
+    readonly property real insetLeft: (rightFloating && settingsSide === "left" ? sideWidth + 28 : 0) + (playlistFloating && playlistSide === "left" ? playlistWidth + 28 : 0)
+    readonly property real insetRight: (rightFloating && settingsSide === "right" ? sideWidth + 28 : 0) + (playlistFloating && playlistSide === "right" ? playlistWidth + 28 : 0)
     readonly property real windowRadius: Ui.fullscreen || Ui.pip ? 0 : 12
-    readonly property bool watchKeys: showPlayer && !Ui.settingsOpen && !Ui.subtitleSearchOpen && !Ui.urlDialogOpen && !Ui.shortcutsOpen && !Ui.pip
+    readonly property bool watchKeys: showPlayer && !Ui.settingsOpen && !Ui.subtitleSearchOpen && !Ui.urlDialogOpen && !Ui.shortcutsOpen
     readonly property bool anySheet: Ui.settingsOpen || Ui.subtitleSearchOpen || Ui.urlDialogOpen || Ui.shortcutsOpen || Ui.contextMenuOpen
+
+    // ---- Window aspect ratio lock ----------------------------------------
+    property bool aspectAdjusting: false
+    property real aspectPrevWidth: width
+    property real aspectPrevHeight: height
+
+    function aspectActive() {
+        return lockAspect && showPlayer && !Ui.fullscreen && !Ui.pip && !dockedMode && Player.videoWidth > 0 && Player.videoHeight > 0
+    }
+    function enforceAspectFromWidth() {
+        if (aspectAdjusting || !aspectActive())
+            return
+        const targetH = Math.round(width / (Player.videoWidth / Player.videoHeight) + (titleBarVisible ? Theme.titlebarHeight : 0))
+        if (Math.abs(targetH - height) > 1) {
+            aspectAdjusting = true
+            aspectPrevWidth = width
+            height = Math.max(minimumHeight, targetH)
+            aspectPrevHeight = height
+            aspectAdjusting = false
+        }
+    }
+    function enforceAspectFromHeight() {
+        if (aspectAdjusting || !aspectActive())
+            return
+        const contentH = Math.max(60, height - (titleBarVisible ? Theme.titlebarHeight : 0))
+        const targetW = Math.round(contentH * (Player.videoWidth / Player.videoHeight))
+        if (Math.abs(targetW - width) > 1) {
+            aspectAdjusting = true
+            aspectPrevHeight = height
+            width = Math.max(minimumWidth, targetW)
+            aspectPrevWidth = width
+            aspectAdjusting = false
+        }
+    }
+    onWidthChanged: {
+        if (aspectAdjusting)
+            return
+        if (aspectActive() && Math.abs(width - aspectPrevWidth) > 0.5 && Math.abs(height - aspectPrevHeight) <= 0.5)
+            enforceAspectFromWidth()
+        aspectPrevWidth = width
+        aspectPrevHeight = height
+    }
+    onHeightChanged: {
+        if (aspectAdjusting)
+            return
+        if (aspectActive() && Math.abs(height - aspectPrevHeight) > 0.5 && Math.abs(width - aspectPrevWidth) <= 0.5)
+            enforceAspectFromHeight()
+        aspectPrevWidth = width
+        aspectPrevHeight = height
+    }
 
     // ---- Window actions --------------------------------------------------
     function toggleFullscreen() {
@@ -155,12 +216,6 @@ Window {
 
     Component.onCompleted: applyScene(previewScene)
 
-    // Pause the picture while minimised when asked in General settings.
-    onVisibilityChanged: {
-        if (visibility === Window.Minimized && Prefs.settings["pauseOnMinimize"] === true && Player.playing)
-            Player.pause()
-    }
-
     // ---- Connections -----------------------------------------------------
     Connections {
         target: Player
@@ -173,6 +228,10 @@ Window {
         }
         function onNotice(text) {
             Ui.toast(text, "", "notice")
+        }
+        function onVideoSizeChanged() {
+            if (window.aspectActive())
+                window.enforceAspectFromWidth()
         }
     }
 
@@ -205,6 +264,7 @@ Window {
         anchors.fill: parent
         radius: window.windowRadius
         color: Theme.windowBg
+        focus: true
 
         Item {
             id: playerArea
@@ -236,8 +296,8 @@ Window {
                 cornerRadius: Ui.fullscreen ? 0 : 12
                 roundTopLeft: Ui.pip
                 roundTopRight: Ui.pip
-                roundBottomLeft: !window.dockedLayout
-                roundBottomRight: !window.dockedLayout || window.rightColWidth === 0
+                roundBottomLeft: Ui.pip || (!Ui.fullscreen && window.leftColWidth === 0)
+                roundBottomRight: Ui.pip || (!Ui.fullscreen && window.rightColWidth === 0)
             }
 
             // ---- Music Mode ----------------------------------------------
@@ -253,7 +313,7 @@ Window {
             // ---- Docked inspector column ---------------------------------
             LeftInspector {
                 id: inspector
-                visible: window.dockedLayout
+                visible: window.dockedInspector
                 x: 0
                 y: 0
                 width: Theme.inspectorWidth
@@ -265,21 +325,33 @@ Window {
             RightSidebar {
                 id: rightSidebar
                 visible: window.showPlayer && Ui.rightOpen && !Ui.pip && !Ui.musicMode && !Ui.miniMode && !window.forceWelcome
-                floating: !window.dockedLayout
-                panelWidth: window.dockedLayout ? window.rightColWidth : window.sideWidth
-                x: window.dockedLayout ? parent.width - width : (window.settingsSide === "left" ? 14 : parent.width - width - 14)
-                y: window.dockedLayout ? 0 : ((window.titleBarVisible ? titleBar.height : 0) + 14)
-                height: window.dockedLayout ? parent.height : parent.height - y - 14
+                floating: !window.rightDocked
+                cornerLeft: window.settingsSide === "left"
+                panelWidth: window.sideWidth
+                x: window.rightDocked
+                   ? (window.settingsSide === "left"
+                      ? (window.dockedInspector ? Theme.inspectorWidth : 0) + (window.playlistDocked && window.playlistSide === "left" ? window.playlistWidth : 0)
+                      : parent.width - window.sideWidth)
+                   : (window.settingsSide === "left" ? 14 : parent.width - window.sideWidth - 14)
+                y: window.rightDocked ? 0 : ((window.titleBarVisible ? titleBar.height : 0) + 14)
+                height: window.rightDocked ? parent.height : parent.height - y - 14
                 z: 30
             }
 
             // ---- Playlist / Chapters / Plugins sidebar -------------------
             PlaylistSidebar {
                 id: playlistSidebar
-                visible: window.playlistFloating
-                x: window.playlistSide === "left" ? 14 : parent.width - width - 14
-                y: (window.titleBarVisible ? titleBar.height : 0) + 14
-                height: parent.height - y - 14
+                visible: window.playlistShown
+                floating: !window.playlistDocked
+                cornerLeft: window.playlistSide === "left"
+                panelWidth: window.playlistWidth
+                x: window.playlistDocked
+                   ? (window.playlistSide === "left"
+                      ? (window.dockedInspector ? Theme.inspectorWidth : 0)
+                      : parent.width - window.playlistWidth - (window.rightDocked && window.settingsSide === "right" ? window.sideWidth : 0))
+                   : (window.playlistSide === "left" ? 14 : parent.width - window.playlistWidth - 14)
+                y: window.playlistDocked ? 0 : ((window.titleBarVisible ? titleBar.height : 0) + 14)
+                height: window.playlistDocked ? parent.height : parent.height - y - 14
                 z: 30
             }
 
@@ -289,9 +361,9 @@ Window {
                 visible: window.titleBarVisible
                 z: 40
                 windowRef: window
-                x: window.dockedLayout ? window.leftColWidth : 0
+                x: window.dockedMode ? window.leftColWidth : 0
                 y: 0
-                width: parent.width - x - (window.dockedLayout ? window.rightColWidth : 0)
+                width: parent.width - x - (window.dockedMode ? window.rightColWidth : 0)
                 title: window.showPlayer ? Player.fileName : "Nyshale Videos"
                 watching: window.showPlayer
                 showToggles: window.showPlayer && !Ui.pip
@@ -301,20 +373,21 @@ Window {
                 sidebarOpen: Ui.rightOpen
                 inspectorOpen: Ui.inspectorOpen
                 playlistOpen: Ui.leftOpen
-                roundTopLeft: !window.dockedLayout
-                roundTopRight: !window.dockedLayout || window.rightColWidth === 0
+                roundTopLeft: !window.dockedMode || window.leftColWidth === 0
+                roundTopRight: !window.dockedMode || window.rightColWidth === 0
             }
         }
 
         // ---- Sheets and overlays over everything -------------------------
-        ContextMenu { z: 80 }
+        ContextMenu { id: contextMenu; z: 80 }
         SettingsOverlay {
+            id: settingsOverlay
             visible: Ui.settingsOpen
             z: 85
         }
-        OnlineSubtitlesDialog { z: 90 }
-        UrlDialog { z: 92 }
-        ShortcutsOverlay { z: 94 }
+        OnlineSubtitlesDialog { id: onlineSubtitles; z: 90 }
+        UrlDialog { id: urlDialog; z: 92 }
+        ShortcutsOverlay { id: shortcutsOverlay; z: 94 }
 
         // ---- Drag and drop -----------------------------------------------
         Rectangle {
@@ -407,6 +480,74 @@ Window {
         }
     }
 
+    // Sheets with text fields (Open URL, subtitle search, Settings) can keep
+    // keyboard focus after they close, which would swallow single-key
+    // shortcuts. Hand focus back to the main surface when the last sheet goes.
+    function releaseSheetFocus() {
+        if (!Ui.settingsOpen && !Ui.urlDialogOpen && !Ui.subtitleSearchOpen && !Ui.shortcutsOpen)
+            rootRect.forceActiveFocus()
+    }
+    Connections {
+        target: Ui
+        function onSettingsOpenChanged() { window.releaseSheetFocus() }
+        function onUrlDialogOpenChanged() { window.releaseSheetFocus() }
+        function onSubtitleSearchOpenChanged() { window.releaseSheetFocus() }
+        function onShortcutsOpenChanged() { window.releaseSheetFocus() }
+    }
+
+    // ---- UI test state dump -----------------------------------------------
+    // Enabled only when NYSHALE_VIDEOS_STATE_FILE is set (automation tests):
+    // a compact JSON snapshot of player, UI and window state, rewritten
+    // atomically every 100 ms so xdotool-driven tests can assert on it.
+    Timer {
+        interval: 100
+        running: VideosApp.stateFile.length > 0
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: VideosApp.writeState({
+            player: {
+                path: Player.path, loaded: Player.loaded, playing: Player.playing, ended: Player.ended,
+                position: Player.position, duration: Player.duration, volume: Player.volume, muted: Player.muted,
+                speed: Player.speed, aspect: Player.aspect, rotation: Player.rotation, crop: Player.crop,
+                audioTrack: Player.audioTrack, audioTracks: Player.audioTracks.length,
+                subtitleTrack: Player.subtitleTrack, subtitleTracks: Player.subtitleTracks.length,
+                chapters: Player.chapters.length, loopFile: Player.loopFile, loopPlaylist: Player.loopPlaylist,
+                shuffle: Player.shuffle, playlistIndex: Player.playlistIndex, playlistCount: Player.playlist.length,
+                audioDelay: Player.audioDelay, subtitleDelay: Player.subtitleDelay, mediaTitle: Player.mediaTitle,
+                fps: Player.fps, videoWidth: Player.videoWidth, videoHeight: Player.videoHeight,
+                canNext: Player.canNext, canPrevious: Player.canPrevious
+            },
+            ui: {
+                rightOpen: Ui.rightOpen, rightTab: Ui.rightTab, leftOpen: Ui.leftOpen, leftTab: Ui.leftTab,
+                inspectorOpen: Ui.inspectorOpen, inspectorMode: Ui.inspectorMode,
+                musicMode: Ui.musicMode, miniMode: Ui.miniMode, pip: Ui.pip, fullscreen: Ui.fullscreen,
+                settingsOpen: Ui.settingsOpen, settingsCategory: Ui.settingsCategory, settingsSearch: Ui.settingsSearch,
+                subtitleSearchOpen: Ui.subtitleSearchOpen, urlDialogOpen: Ui.urlDialogOpen,
+                shortcutsOpen: Ui.shortcutsOpen, contextMenuOpen: Ui.contextMenuOpen,
+                osdVisible: Ui.osdVisible, osdText: Ui.osdText, toastVisible: Ui.toastVisible, toastText: Ui.toastText,
+                demoMode: Ui.demoMode
+            },
+            view: {
+                chromeShown: stage.chromeShown, pinnedChrome: stage.pinnedChrome,
+                dockedMode: window.dockedMode, leftColWidth: window.leftColWidth, rightColWidth: window.rightColWidth,
+                titleBarVisible: window.titleBarVisible,
+                oscTopVisible: stage.oscTopVisible, oscBottomVisible: stage.oscBottomVisible, oscFloatingVisible: stage.oscFloatingVisible,
+                welcomeVisible: welcome.visible, inspectorVisible: inspector.visible,
+                rightSidebarVisible: rightSidebar.visible, rightSidebarFloating: rightSidebar.floating,
+                playlistSidebarVisible: playlistSidebar.visible, playlistSidebarFloating: playlistSidebar.floating,
+                musicModeVisible: musicMode.visible, stageVisible: stage.visible,
+                settingsVisible: settingsOverlay.visible, subtitlesearchVisible: onlineSubtitles.visible,
+                shortcutsVisible: shortcutsOverlay.visible, contextVisible: contextMenu.visible,
+                urlVisible: urlDialog.visible
+            },
+            window: { width: window.width, height: window.height, visibility: window.visibility, active: window.active },
+            mpv: {
+                vf: Player.mpvProperty("vf"), hwdec: Player.mpvProperty("hwdec"),
+                subBold: Player.mpvProperty("sub-bold")
+            }
+        })
+    }
+
     // ---- File dialogs ------------------------------------------------------
     FileDialog {
         id: openDialog
@@ -470,19 +611,19 @@ Window {
     }
 
     // ---- Keyboard shortcuts (see Settings › Key Bindings and ?) -----------
-    Shortcut { sequence: "Space"; enabled: window.watchKeys && !Ui.musicMode; onActivated: { Player.playPause(); stage.wake() } }
+    Shortcut { sequence: "Space"; enabled: window.watchKeys; onActivated: { Player.playPause(); stage.wake() } }
     Shortcut { sequence: "Left"; enabled: window.watchKeys; onActivated: { const d = -(Prefs.settings["seekStep"] || 5); Player.skip(d); stage.wake(); stage.flash((d > 0 ? "+" : "") + d + "s", "speed", -1) } }
     Shortcut { sequence: "Right"; enabled: window.watchKeys; onActivated: { const d = (Prefs.settings["seekStep"] || 5); Player.skip(d); stage.wake(); stage.flash("+" + d + "s", "speed", -1) } }
     Shortcut { sequence: "Alt+Left"; enabled: window.watchKeys; onActivated: { Player.frameStep(-1); stage.wake(); Ui.osd("Frame " + Player.currentFrame, "frame-back", -1) } }
     Shortcut { sequence: "Alt+Right"; enabled: window.watchKeys; onActivated: { Player.frameStep(1); stage.wake(); Ui.osd("Frame " + Player.currentFrame, "frame-forward", -1) } }
-    Shortcut { sequence: "Shift+Left"; enabled: window.watchKeys; onActivated: { Player.setOption("sub-seek", -1) } }
-    Shortcut { sequence: "Shift+Right"; enabled: window.watchKeys; onActivated: { Player.setOption("sub-seek", 1) } }
-    Shortcut { sequence: "Up"; enabled: window.watchKeys; onActivated: { Player.stepVolume(Math.round((Prefs.settings["volumeStep"] || 5) / 5)); stage.wake(); Ui.osd("Volume " + Player.volume + "%", Player.volume === 0 || Player.muted ? "volume-mute" : "volume", Player.volume / 100) } }
-    Shortcut { sequence: "Down"; enabled: window.watchKeys; onActivated: { Player.stepVolume(-Math.round((Prefs.settings["volumeStep"] || 5) / 5)); stage.wake(); Ui.osd("Volume " + Player.volume + "%", Player.volume === 0 || Player.muted ? "volume-mute" : "volume", Player.volume / 100) } }
-    Shortcut { sequence: "Alt+Up"; enabled: window.watchKeys; onActivated: { Player.volume = Math.min(100, Player.volume + 1); Player.muted = false; stage.wake(); Ui.osd("Volume " + Player.volume + "%", "volume", Player.volume / 100) } }
-    Shortcut { sequence: "Alt+Down"; enabled: window.watchKeys; onActivated: { Player.volume = Math.max(0, Player.volume - 1); stage.wake(); Ui.osd("Volume " + Player.volume + "%", "volume", Player.volume / 100) } }
+    Shortcut { sequence: "Shift+Left"; enabled: window.watchKeys; onActivated: { Player.subSeek(-1); stage.wake(); if (Player.subtitleTrack > 0) Ui.osd("Previous subtitle", "subtitles", -1) } }
+    Shortcut { sequence: "Shift+Right"; enabled: window.watchKeys; onActivated: { Player.subSeek(1); stage.wake(); if (Player.subtitleTrack > 0) Ui.osd("Next subtitle", "subtitles", -1) } }
+    Shortcut { sequence: "Up"; enabled: window.watchKeys; onActivated: { Player.adjustVolume(Math.round(Prefs.settings["volumeStep"] || 5)); stage.wake(); Ui.osd("Volume " + Player.volume + "%", Player.volume === 0 || Player.muted ? "volume-mute" : "volume", Player.volume / 100) } }
+    Shortcut { sequence: "Down"; enabled: window.watchKeys; onActivated: { Player.adjustVolume(-Math.round(Prefs.settings["volumeStep"] || 5)); stage.wake(); Ui.osd("Volume " + Player.volume + "%", Player.volume === 0 || Player.muted ? "volume-mute" : "volume", Player.volume / 100) } }
+    Shortcut { sequence: "Alt+Up"; enabled: window.watchKeys; onActivated: { Player.adjustVolume(1); stage.wake(); Ui.osd("Volume " + Player.volume + "%", "volume", Player.volume / 100) } }
+    Shortcut { sequence: "Alt+Down"; enabled: window.watchKeys; onActivated: { Player.adjustVolume(-1); stage.wake(); Ui.osd("Volume " + Player.volume + "%", "volume", Player.volume / 100) } }
     Shortcut { sequence: "M"; enabled: window.watchKeys; onActivated: { Player.muted = !Player.muted; stage.wake(); Ui.osd(Player.muted ? "Muted" : "Sound on", Player.muted ? "volume-mute" : "volume", Player.muted ? 0 : Player.volume / 100) } }
-    Shortcut { sequences: ["F", "F11", "Ctrl+F"]; enabled: window.showPlayer && !window.anySheet; onActivated: window.toggleFullscreen() }
+    Shortcut { sequences: ["F", "F11", "Ctrl+F"]; enabled: window.showPlayer && !window.anySheet && !Ui.pip; onActivated: window.toggleFullscreen() }
     Shortcut { sequence: "C"; enabled: window.watchKeys; onActivated: {
         if (Player.subtitleTracks.length === 0) { stage.wake(); stage.flash("No subtitles", "subtitles", -1); return }
         Player.cycleSubtitles()
@@ -529,16 +670,16 @@ Window {
     Shortcut { sequence: "L"; enabled: window.watchKeys; onActivated: { Player.loopFile = !Player.loopFile; stage.wake(); Ui.osd(Player.loopFile ? "Loop file on" : "Loop file off", "loop", -1) } }
     Shortcut { sequence: "Shift+L"; enabled: window.watchKeys; onActivated: { Player.loopPlaylist = !Player.loopPlaylist; stage.wake(); Ui.osd(Player.loopPlaylist ? "Loop playlist on" : "Loop playlist off", "loop", -1) } }
     Shortcut { sequence: "Ctrl+S"; enabled: window.watchKeys; onActivated: Player.takeScreenshot() }
-    Shortcut { sequence: "S"; enabled: window.watchKeys && !Ui.musicMode && !Ui.miniMode; onActivated: Ui.toggleRight() }
-    Shortcut { sequence: "B"; enabled: window.showPlayer && !window.anySheet && !Ui.miniMode; onActivated: Ui.toggleLeft("playlist") }
-    Shortcut { sequence: "I"; enabled: window.watchKeys && !Ui.musicMode && !Ui.miniMode; onActivated: Ui.toggleInspector() }
-    Shortcut { sequence: "G"; enabled: window.watchKeys && !Ui.musicMode; onActivated: Ui.openSubtitleSearch() }
-    Shortcut { sequence: "T"; enabled: window.watchKeys; onActivated: Ui.toggleMusicMode() }
-    Shortcut { sequence: "Ctrl+P"; enabled: window.watchKeys; onActivated: Ui.togglePip() }
-    Shortcut { sequence: "Ctrl+O"; enabled: !Ui.settingsOpen && !Ui.subtitleSearchOpen && !Ui.urlDialogOpen && !Ui.shortcutsOpen; onActivated: openDialog.open() }
-    Shortcut { sequence: "Ctrl+Shift+O"; enabled: !Ui.settingsOpen && !Ui.subtitleSearchOpen && !Ui.urlDialogOpen && !Ui.shortcutsOpen; onActivated: Ui.urlDialogOpen = true }
-    Shortcut { sequence: "Ctrl+,"; enabled: !Ui.subtitleSearchOpen && !Ui.urlDialogOpen && !Ui.shortcutsOpen; onActivated: { if (Ui.settingsOpen) Ui.closeSettings(); else Ui.openSettings(Ui.settingsCategory) } }
-    Shortcut { sequence: "?"; enabled: !Ui.settingsOpen && !Ui.subtitleSearchOpen && !Ui.urlDialogOpen; onActivated: { Ui.shortcutsOpen = !Ui.shortcutsOpen; Ui.contextMenuOpen = false } }
+    Shortcut { sequence: "S"; enabled: window.watchKeys && !Ui.pip && !Ui.musicMode && !Ui.miniMode; onActivated: Ui.toggleRight() }
+    Shortcut { sequence: "B"; enabled: window.showPlayer && !window.anySheet && !Ui.pip && !Ui.miniMode; onActivated: Ui.toggleLeft("playlist") }
+    Shortcut { sequence: "I"; enabled: window.watchKeys && !Ui.pip && !Ui.musicMode && !Ui.miniMode; onActivated: Ui.toggleInspector() }
+    Shortcut { sequence: "G"; enabled: window.watchKeys && !Ui.pip && !Ui.musicMode; onActivated: Ui.openSubtitleSearch() }
+    Shortcut { sequence: "T"; enabled: window.watchKeys && !Ui.pip; onActivated: Ui.toggleMusicMode() }
+    Shortcut { sequence: "Ctrl+P"; enabled: window.showPlayer && !window.anySheet; onActivated: Ui.togglePip() }
+    Shortcut { sequence: "Ctrl+O"; enabled: !Ui.pip && !Ui.settingsOpen && !Ui.subtitleSearchOpen && !Ui.urlDialogOpen && !Ui.shortcutsOpen; onActivated: openDialog.open() }
+    Shortcut { sequence: "Ctrl+Shift+O"; enabled: !Ui.pip && !Ui.settingsOpen && !Ui.subtitleSearchOpen && !Ui.urlDialogOpen && !Ui.shortcutsOpen; onActivated: Ui.urlDialogOpen = true }
+    Shortcut { sequence: "Ctrl+,"; enabled: !Ui.pip && !Ui.subtitleSearchOpen && !Ui.urlDialogOpen && !Ui.shortcutsOpen; onActivated: { if (Ui.settingsOpen) Ui.closeSettings(); else Ui.openSettings(Ui.settingsCategory) } }
+    Shortcut { sequence: "?"; enabled: !Ui.pip && !Ui.settingsOpen && !Ui.subtitleSearchOpen && !Ui.urlDialogOpen; onActivated: { Ui.shortcutsOpen = !Ui.shortcutsOpen; Ui.contextMenuOpen = false } }
     Shortcut { sequence: "Escape"; enabled: window.anySheet || Ui.fullscreen || Ui.pip || window.showPlayer; onActivated: {
         if (Ui.contextMenuOpen) { Ui.contextMenuOpen = false }
         else if (Ui.shortcutsOpen) { Ui.shortcutsOpen = false }

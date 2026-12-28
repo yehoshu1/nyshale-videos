@@ -7,15 +7,20 @@ Rectangle {
     id: root
 
     property bool floating: true
+    // Docked on the left half of the window (rounded on its left corners).
+    property bool cornerLeft: false
     property real panelWidth: 352
     property alias hovered: sideHover.hovered
     readonly property string tab: Ui.rightTab
+    readonly property bool liquid: Prefs.settings["liquidSidebar"] !== false
 
     width: panelWidth
     radius: floating ? 18 : 0
-    topRightRadius: floating ? radius : 12
-    bottomRightRadius: floating ? radius : 12
-    color: floating ? Theme.glassStrong : Theme.sidebarBg
+    topLeftRadius: floating ? radius : (cornerLeft ? 12 : 0)
+    bottomLeftRadius: floating ? radius : (cornerLeft ? 12 : 0)
+    topRightRadius: floating ? radius : (cornerLeft ? 0 : 12)
+    bottomRightRadius: floating ? radius : (cornerLeft ? 0 : 12)
+    color: floating ? (liquid ? Theme.glassStrong : (Theme.dark ? "#242427" : "#f1f1f4")) : Theme.sidebarBg
     border.width: floating ? 1 : 0
     border.color: Theme.glassBorder
     clip: true
@@ -24,7 +29,7 @@ Rectangle {
 
     // Glass sheen across the top.
     Rectangle {
-        visible: root.floating
+        visible: root.floating && root.liquid
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top

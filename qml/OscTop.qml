@@ -8,9 +8,10 @@ Rectangle {
     HoverHandler { id: oscHover }
 
     property bool compact: Prefs.settings["compactInterface"] === true
+    readonly property bool liquid: Prefs.settings["liquidOsc"] !== false
 
     height: compact ? 40 : 46
-    color: Qt.rgba(0.0627, 0.0627, 0.0706, 0.80)
+    color: liquid ? Qt.rgba(0.0627, 0.0627, 0.0706, 0.80) : "#111113"
     border.width: 0
 
     Rectangle {

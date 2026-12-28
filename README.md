@@ -24,6 +24,11 @@ references, and everything was reimplemented.
 
 More screenshots: [welcome library](docs/reference/videos/welcome.png),
 [player + floating OSC](docs/reference/videos/player.png),
+[Top OSC](docs/reference/videos/osc-top.png),
+[Bottom OSC](docs/reference/videos/osc-bottom.png),
+[Light theme](docs/reference/videos/theme-light.png),
+[Edge-to-Edge Video off](docs/reference/videos/edge-to-edge-off.png),
+[solid (non-glass) panels](docs/reference/videos/solid-ui.png),
 [playlist](docs/reference/videos/playlist.png),
 [chapters](docs/reference/videos/chapters.png),
 [audio / equalizer](docs/reference/videos/audio.png),
@@ -44,7 +49,8 @@ More screenshots: [welcome library](docs/reference/videos/welcome.png),
 | `qml/` | 37 QML files: theme + UI singletons, OSC (floating / top / bottom), sidebars, inspector, Music Mode, settings, sheets, welcome library |
 | `data/` | Desktop entry (`org.nyshale.videos.desktop`), AppStream metainfo, scalable app icon |
 | `packaging/build-deb.sh` | Builds `nyshale-videos_<version>_<arch>.deb` in Debian 13 |
-| `README.md` | This document: feature map, controls, build, packaging, limits |
+| `tests/` | `tst_videos.cpp` (QTest core suite: prefs → mpv mapping, playback, playlist, subtitles, equalizer, screenshots, history, library) and `ui_smoke.py` (real binary driven by xdotool under Xvfb, asserting on a JSON state dump) |
+| `README.md` | This document: feature map, controls, build, testing, packaging, limits |
 | `docs/reference/videos/` | Screenshots rendered from this repository (headless Xvfb + llvmpipe, plus live desktop run) |
 | `docs/reference/iina/` | IINA 1.5 reference screenshots (downscaled) used for the comparison |
 | `.github/workflows/ci.yml` | Debian 13 CI: build, `.deb`, headless UI snapshots, artifacts, tag release |
@@ -57,13 +63,13 @@ More screenshots: [welcome library](docs/reference/videos/welcome.png),
 |---|---|
 | Floating Liquid Glass On Screen Controller (capsule at the foot of the picture) | `OscFloating.qml`: frosted capsule with centred prev / play-pause / next, four quick buttons (playlist, PiP, subtitles, settings sidebar), time, chapter-ticked seek bar and duration. Compact variant via *Compact Interface*. |
 | Docked **Top** and **Bottom** On Screen Controller | `OscTop.qml` and `OscBottom.qml`, chosen in Layout › On Screen Controller (or Settings › Interface). |
-| Auto-hiding controls | Fades after 3.2 s while playing; returns on pointer movement or when paused; stays while hovering the controller; single-click behaviour can be *Play/Pause*, *Toggle Controls* or *Do Nothing*. |
+| Auto-hiding controls | Fades after 3.2 s while playing; returns on pointer movement or when paused; stays while hovering the controller; single-click behaviour can be *Play/Pause*, *Toggle Controls* or *Do Nothing*. In picture in picture the play/pause, seek, volume, mute, speed, loop, frame-step, subtitle-cycle and screenshot keys keep working, and Ctrl+P or Esc leaves PiP. |
 | Seek bar with chapters, hover bubble | `SeekBar.qml`: chapter ticks, round thumb, scrub preview, hover bubble with time and chapter title, wheel seek. |
-| Layout sidebar | `LayoutPane.qml`: Theme (Dark/Light/Auto), Liquid Glass toggles (OSD, OSC, Sidebar), Compact Interface, Edge-to-Edge Video, Lock Window Aspect Ratio, Fit Window to Video, OSC position cards (Floating/Top/Bottom), Sidebar Position pickers (Settings, Playlist and Chapters, Plugins). |
+| Layout sidebar | `LayoutPane.qml`: Theme (Dark/Light/Auto); Liquid Glass switches for the OSD, OSC and sidebars (off = opaque panels); Compact Interface; Edge-to-Edge Video (off = docked UI, where sidebars and the inspector take their own columns and shrink the picture); Lock Window Aspect Ratio (keeps the window at the video's shape on resize); Fit Window to Video; OSC position cards (Floating/Top/Bottom); Sidebar Position pickers (Settings, Playlist and Chapters, Plugins) that work in both floating and docked modes. |
 | Video sidebar | `VideoPane.qml`: track list (title, codec, resolution, fps), Aspect Ratio, Crop, Rotation, logarithmic Speed slider 0.25×–16×, Hardware Decoding toggle, Brightness / Contrast / Saturation / Gamma / Hue sliders. |
 | Audio sidebar | `AudioPane.qml`: audio track picker, add external audio, Audio Delay, 10-band graphic equalizer with presets and reset, codec/volume/output info. |
 | Subtitles sidebar | `SubtitlesPane.qml`: track picker incl. Off, Load from File…, Search Online…, local subtitle matches beside the video, Subtitle Delay, text style (size, colour, border style, outline width, vertical position). |
-| Docked UI with inspector | `LeftInspector.qml`: full-height docked column with mode pill (Jump → Playback Info → Filters → History) and collapse button. **Jump** shows FPS / Frame / Time, editable Frame and Time fields, *Jump to Position* and Quick Access frames; **Playback Info** lists file/video/audio/subtitles/playback/mpv data; **Filters** shows active video/audio filters with toggles (deinterlace, ICC, equalizer, picture reset); **History** lists playback history with resume/remove/clear. |
+| Docked UI with inspector | `LeftInspector.qml`: full-height docked column (opening it switches to the docked layout) with mode pill (Jump → Playback Info → Filters → History) and collapse button. **Jump** shows FPS / Frame / Time, editable Frame and Time fields, *Jump to Position* and Quick Access frames; **Playback Info** lists file/video/audio/subtitles/playback/mpv data; **Filters** shows active video/audio filters with toggles (deinterlace, ICC, equalizer, picture reset); **History** lists playback history with resume/remove/clear. |
 | Playlist and Chapters sidebar | `PlaylistSidebar.qml`: floating glass panel, left or right as chosen. Playlist (add, shuffle, loop, clear, play, remove), Chapters (jump), Plugins. |
 | Music Mode | `MusicMode.qml`: album-art stage with gradient backdrop, track title / artist / album, format chips, seek bar, large transport, shuffle / loop, volume, screenshot, playlist, *Back to Video*, and an *Up Next* queue. |
 | Mini player | `Ui.miniMode` (compact window, controls hidden, playlist toggle in the title bar). |
@@ -151,14 +157,14 @@ mpv scripts from its config folder (Settings › Advanced).
 
 ### Settings categories
 
-- **General** — resume playback, playback history, pause when minimised,
-  library info, config folder shortcut, About.
+- **General** — resume playback, playback history, library info, config
+  folder shortcut, About.
 - **Interface** — theme, Liquid Glass, compact interface, edge-to-edge video,
   lock window aspect ratio, OSD, sidebar width, OSC position cards, single /
   double click, scroll wheel, volume step, wheel seek step, sidebar positions.
-- **Video** — number of threads, hardware decoder option cards, Live Text
-  (shown disabled: macOS-only feature), ICC profile, deinterlace, screenshot
-  format, picture adjustments with reset.
+- **Video** — number of threads, hardware decoder option cards (Disabled,
+  Auto, Auto (Copy)), ICC profile, deinterlace, screenshot format (PNG/JPEG),
+  picture adjustments with reset.
 - **Audio** — equalizer presets and bands, audio delay, output device/volume.
 - **Subtitles** — auto-load and language, text style rows (font, size, colour,
   border style, border size/colour, shadow offset, other styles), position
@@ -194,10 +200,10 @@ mpv scripts from its config folder (Settings › Advanced).
 | `[` / `]` / `\` | Slower / faster (0.25× steps) / normal speed |
 | `L` / `Shift+L` | Loop current file / loop playlist |
 | `Ctrl+S` | Save a screenshot |
-| `S` / `B` / `I` | Settings sidebar / playlist and chapters / inspector |
+| `S` / `B` / `I` | Settings sidebar / playlist and chapters / inspector (not in PiP) |
 | `G` | Search online subtitles |
 | `T` | Music Mode |
-| `Ctrl+P` | Picture in picture |
+| `Ctrl+P` | Picture in picture (also leaves it) |
 | `Ctrl+O` / `Ctrl+Shift+O` | Open a file / open a URL |
 | `Ctrl+,` | Settings |
 | `?` | Shortcut cheat sheet |
@@ -230,8 +236,10 @@ Environment variables used by CI for headless snapshots:
 ## Building and testing
 
 Requirements on Debian 13: `cmake` (≥ 3.25), `ninja-build`, `g++`, `pkg-config`,
-`qt6-base-dev` (Core, Gui, Widgets, DBus, OpenGL), `qt6-declarative-dev`
-(Qml, Quick, QuickControls2), `libmpv-dev`, `zlib1g-dev`. Runtime: Qt 6.8
+`qt6-base-dev` (Core, Gui, Widgets, DBus, OpenGL and Test for the test suite),
+`qt6-declarative-dev` (Qml, Quick, QuickControls2), `libmpv-dev`, `zlib1g-dev`.
+For the tests and snapshots: `xvfb`, `xdotool`, `python3`, `ffmpeg`
+(`libgl1-mesa-dri` for software OpenGL). Runtime: Qt 6.8
 libraries, QML modules used by the app (QtQuick, Controls, Layouts, Window,
 Shapes, Effects, Templates, Dialogs, QtQml.WorkerScript, QtCore),
 `libmpv2`, `ca-certificates`, and a font (Inter recommended; DejaVu fallback).
@@ -265,10 +273,53 @@ NYSHALE_VIDEOS_CAPTURE=/tmp/layout.png NYSHALE_VIDEOS_CAPTURE_DELAY=3000 \
   xvfb-run -a -s "-screen 0 1600x1000x24" ./build/nyshale-videos
 ```
 
-The CI job builds the app and `.deb`, generates a tiny chaptered MKV with
-ffmpeg plus a matching `.srt` and three more clips, renders 17 scenes, fails
-on QML load/runtime errors in the logs, and uploads the `.deb` and snapshots
-as artifacts.
+The CI job builds the app and `.deb`, runs the core tests and the UI smoke
+test, generates a tiny chaptered MKV with ffmpeg plus a matching `.srt` and
+three more clips, renders 17 scenes, fails on QML load/runtime errors in the
+logs, and uploads the `.deb` and snapshots as artifacts.
+
+### Tests
+
+```sh
+# 12 QTest cases: settings → libmpv mapping, playback, playlist, subtitles,
+# equalizer, screenshots, history/resume gating, library sorting, etc.
+# (creates a hidden VideoOutput window, so run under Xvfb)
+xvfb-run -a -s "-screen 0 1280x800x24" ./build/tests/nyshale-videos-tests
+
+# 131 UI checks: runs the real binary under Xvfb, drives it with xdotool
+# (keys and mouse) and asserts on the JSON state dump the app writes when
+# NYSHALE_VIDEOS_STATE_FILE is set.
+xvfb-run -a -s "-screen 0 1600x1000x24" python3 tests/ui_smoke.py ./build/nyshale-videos
+```
+
+The UI smoke test covers every shortcut in the Key Bindings table that can be
+driven headlessly, mouse clicks / double clicks / wheel / right-click, the
+three OSC layouts, the floating and docked sidebar modes, Edge-to-Edge on and
+off, sidebar side preferences, the inspector, Music Mode, picture in picture,
+full screen, sheets, window controls, OSD and auto-hide, aspect-ratio
+locking, Fit Window to Video, mpv.conf loading (`useMpvConfig`), and the
+single-click / double-click / scroll prefs.
+
+Every preference in `Prefs::defaults()` is wired to an observable effect and
+exercised by either the core or the UI suite:
+
+| Area | Settings verified |
+|---|---|
+| Appearance | theme (dark / light / auto), Liquid Glass (OSD, OSC, sidebar), Compact Interface, Edge-to-Edge Video, Lock Window Aspect Ratio, sidebar width, OSC position (floating / top / bottom), Sidebar Position (settings / playlist / plugins) |
+| Sidebars | open/tab state persisted across launches (`rightSidebarOpen`, `rightSidebarTab`, `leftSidebarOpen`, `leftSidebarTab`) |
+| Playback | resume playback, keep playback history, seek step, volume step, wheel seek step, single click, double click, scroll action, loop/shuffle |
+| Video | hardware decoding (disabled / auto / auto (copy)), number of threads, ICC profile, deinterlace, brightness, contrast, saturation, gamma, hue, screenshot format (PNG / JPEG) |
+| Audio | 10-band equalizer gains + presets, audio delay, audio track, external audio |
+| Subtitles | auto load, plugin local subtitles, font, size, colour, border style (none / outline+shadow / opaque box), border size + colour, shadow offset + colour, horizontal alignment, vertical position, margins, preferred language (`slang`), subtitle delay, local matching, external files |
+| Controls & sheets | Key Bindings, shortcut cheat sheet, context menu, OpenSubtitles search sheet (plugin switch, query, language), Open URL sheet, window buttons |
+| Advanced | `useMpvConfig` (mpv.conf + scripts on next start), extra mpv options (applied live, override standard prefs, removed lines restore the previous values), Use mpv configuration switch, extra options |
+| Plugins | Online Subtitles (blocks search when off), Local Subtitles, Playback History, Music Mode, Thumbnails, Screenshots, Equalizer |
+
+Settings that could not be implemented honestly on Linux were **removed**
+rather than left as dead switches: *Pause when minimised* (Wayland does not
+report minimisation to clients), *Live Text* (macOS-only), *Force override all
+key bindings* (no input.conf), *Other Styles* (a non-functional placeholder), and
+unused storage keys (`showTitlebar`, `onlineSubtitleProvider`, `pluginHistory`).
 
 ## Implementation notes
 
@@ -323,7 +374,8 @@ as artifacts.
 - IINA's JavaScript plugin runtime and plugin store are not implemented; the
   built-in tools are switchable plugins and mpv scripts can be loaded through
   the mpv configuration option. No online plugin store (no telemetry/store).
-- Live Text (macOS 13+) is shown disabled in Settings › Video.
+- macOS-only IINA features (Live Text, Touch Bar, native macOS window chrome)
+  are not part of this Linux app.
 - Niri window-rule integration (floating/PiP) and shell media-pill consumption
   are on the Nyshale shell side.
 - Timeline hover previews show time and chapter, not per-frame thumbnails;
