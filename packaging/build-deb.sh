@@ -97,4 +97,5 @@ EOF
 chmod 0755 "$STAGE" "$STAGE/DEBIAN"
 chmod -R a+rX "$STAGE/usr"
 dpkg-deb --root-owner-group --build "$STAGE" "${OUT_DIR}/${PKG}_${VERSION}_${ARCH}.deb"
+rm -rf "$STAGE"
 echo "==> built ${OUT_DIR}/${PKG}_${VERSION}_${ARCH}.deb"

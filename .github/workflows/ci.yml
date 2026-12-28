@@ -24,7 +24,7 @@ jobs:
         run: |
           apt-get update
           apt-get install -y --no-install-recommends \
-            build-essential ca-certificates cmake ninja-build pkg-config dpkg-dev \
+            build-essential ca-certificates git cmake ninja-build pkg-config dpkg-dev \
             qt6-base-dev qt6-declarative-dev qt6-tools-dev qt6-l10n-tools \
             libmpv-dev zlib1g-dev ffmpeg xvfb xauth xdotool python3 \
             qt6-wayland libqt6svg6 qt6-svg-plugins \
@@ -157,19 +157,19 @@ jobs:
         include:
           - name: Fedora (RPM)
             container: fedora:latest
-            install: dnf -y install cmake ninja-build gcc-c++ pkgconf-pkg-config qt6-qtbase-devel qt6-qtdeclarative-devel mpv-devel zlib-devel rpm-build desktop-file-utils
+            install: dnf -y install git cmake ninja-build gcc-c++ pkgconf-pkg-config qt6-qtbase-devel qt6-qtdeclarative-devel mpv-devel zlib-devel rpm-build desktop-file-utils
             script: packaging/build-rpm.sh
             glob: "*.rpm"
             artifact: nyshale-videos-rpm-fedora
           - name: openSUSE Tumbleweed (RPM)
             container: opensuse/tumbleweed:latest
-            install: zypper -n in -y --no-recommends cmake ninja gcc-c++ pkg-config qt6-base-devel qt6-declarative-devel qt6-tools-devel mpv-devel zlib-devel rpm-build desktop-file-utils
+            install: zypper -n in -y --no-recommends git cmake ninja gcc-c++ pkg-config qt6-base-devel qt6-declarative-devel qt6-tools-devel mpv-devel zlib-devel rpm-build desktop-file-utils
             script: packaging/build-rpm.sh
             glob: "*.rpm"
             artifact: nyshale-videos-rpm-opensuse
           - name: Arch Linux (pacman package)
             container: archlinux:latest
-            install: pacman -Syu --noconfirm --needed base-devel cmake ninja pkgconf qt6-base qt6-declarative qt6-tools qt6-svg qt6-wayland mpv zlib
+            install: pacman -Syu --noconfirm --needed base-devel git cmake ninja pkgconf qt6-base qt6-declarative qt6-tools qt6-svg qt6-wayland mpv zlib
             script: packaging/build-arch.sh
             glob: "*.pkg.tar.*"
             artifact: nyshale-videos-arch
@@ -204,7 +204,7 @@ jobs:
         run: |
           apt-get update
           apt-get install -y --no-install-recommends \
-            build-essential ca-certificates curl file cmake ninja-build pkg-config \
+            build-essential ca-certificates git curl file cmake ninja-build pkg-config \
             qt6-base-dev qt6-declarative-dev qt6-tools-dev qt6-l10n-tools \
             libmpv-dev zlib1g-dev qt6-wayland libqt6svg6 qt6-svg-plugins \
             libgl1-mesa-dev libgl1-mesa-dri libegl1 libgles2 libglx-mesa0 \
