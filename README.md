@@ -6,8 +6,8 @@
 [![GitHub release](https://img.shields.io/github/v/release/yehoshu1/nyshale-videos?include_prereleases&sort=semver)](https://github.com/yehoshu1/nyshale-videos/releases)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
 
-**Nyshale Videos** (`nyshale-videos`) is the video and music player of the
-Nyshale desktop, published here as its own standalone application. It grows out of the **Wild OS Videos** libmpv engine
+**Nyshale Videos** (`nyshale-videos`) is a standalone video and music player
+for Linux. It grows out of the **Wild OS Videos** libmpv engine
 (`wildorigins/wildos`, `packages/wildos-videos`, GPL-3.0-or-later) and
 reproduces the look and feature set of **IINA 1.5** (`iina/iina`, GPL-3.0) as
 an independent Qt 6 / QML + C++ application. No IINA or Wild OS source code is
@@ -21,14 +21,11 @@ references, and everything was reimplemented.
   The only network requests are ones the user starts (opening a link, or
   searching for and downloading a subtitle from OpenSubtitles).
 
-| IINA 1.5 reference | Nyshale Videos |
-|---|---|
-| ![IINA layout sidebar](docs/reference/iina/layout-sidebar.png) | ![Nyshale Videos layout sidebar](docs/reference/videos/layout.png) |
-| ![IINA docked UI](docs/reference/iina/docked-ui.png) | ![Nyshale Videos docked inspector](docs/reference/videos/docked.png) |
-| ![IINA settings, Video](docs/reference/iina/settings-video.png) | ![Nyshale Videos settings, Video](docs/reference/videos/settings-video.png) |
-| ![IINA settings, Subtitles](docs/reference/iina/settings-subtitles.png) | ![Nyshale Videos settings, Subtitles](docs/reference/videos/settings-subtitles.png) |
+## Screenshots
 
-More screenshots: [welcome library](docs/reference/videos/welcome.png),
+Screenshots rendered from this repository:
+
+[welcome library](docs/reference/videos/welcome.png),
 [player + floating OSC](docs/reference/videos/player.png),
 [Top OSC](docs/reference/videos/osc-top.png),
 [Bottom OSC](docs/reference/videos/osc-bottom.png),
@@ -82,7 +79,6 @@ distribution's package manager.
 | `tests/` | `tst_videos.cpp` (QTest core suite: prefs → mpv mapping, playback, playlist, subtitles, equalizer, screenshots, history, library) and `ui_smoke.py` (real binary driven by xdotool under Xvfb, asserting on a JSON state dump) |
 | `README.md` | This document: feature map, controls, build, testing, packaging, limits |
 | `docs/reference/videos/` | Screenshots rendered from this repository (headless Xvfb + llvmpipe, plus live desktop run) |
-| `docs/reference/iina/` | IINA 1.5 reference screenshots (downscaled) used for the comparison |
 | `.github/workflows/ci.yml` | GitHub Actions: tests + snapshots + `.deb` on Debian 13; packages for Fedora, openSUSE Tumbleweed and Arch Linux; AppImage build + smoke test; tag releases with all artifacts |
 
 ## Feature map
@@ -134,8 +130,8 @@ distribution's package manager.
 - Resume playback: positions are remembered every 10 s and on pause/quit
   (optional, can be turned off); finished videos are marked watched at 95 %.
 - MPRIS 2 (`org.mpris.MediaPlayer2.nyshalevideos`, `/org/mpris/MediaPlayer2`)
-  for the Nyshale media capsule, lock screen and media keys; `Raise()` brings
-  the window forward.
+  for desktop media controls, lock screen and media keys; `Raise()` brings the
+  window forward.
 - Screen and sleep inhibition while a video is playing.
 - Window title and MIME `.desktop` entry `org.nyshale.videos.desktop`
   registered for common video/audio types and `http`/`https` links.
@@ -449,20 +445,6 @@ unused storage keys (`showTitlebar`, `onlineSubtitleProvider`, `pluginHistory`).
   `Player.applyPreferences()` (mpv options, subtitle styling, equalizer,
   extra options).
 
-## Using it with the Nyshale desktop
-
-- `.desktop`: `org.nyshale.videos.desktop` (`Exec=nyshale-videos %U`, MIME
-  list incl. `x-scheme-handler/http`, `https`).
-- MPRIS bus name: `org.mpris.MediaPlayer2.nyshalevideos`, object
-  `/org/mpris/MediaPlayer2`; metadata and playback status are emitted for the
-  shell's media capsule, lock screen and media keys.
-- PiP uses a KWin script when KWin is running, else resize + X11 keep-above.
-  Niri floating/PiP window rules for class `nyshale-videos` are configured in
-  the Nyshale shell's generated Niri config (`niri_config.rs`).
-- The app was extracted from the Nyshale monorepo (`hyshale/apps/nyshale-videos`)
-  into this standalone project; its executable name, desktop id, data
-  locations and MPRIS identity are unchanged.
-
 ## Known limits / next steps
 
 - IINA's JavaScript plugin runtime and plugin store are not implemented; the
@@ -470,8 +452,6 @@ unused storage keys (`showTitlebar`, `onlineSubtitleProvider`, `pluginHistory`).
   the mpv configuration option. No online plugin store (no telemetry/store).
 - macOS-only IINA features (Live Text, Touch Bar, native macOS window chrome)
   are not part of this Linux app.
-- Niri window-rule integration (floating/PiP) and shell media-pill consumption
-  are on the Nyshale shell side.
 - Timeline hover previews show time and chapter, not per-frame thumbnails;
   library covers are single stills (a headless libmpv frame at 10 %).
 - Some MKV files with chapters may not get a library cover (the thumbnail
