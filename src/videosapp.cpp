@@ -3,14 +3,15 @@
 #include "player.h"
 
 #include <QCoreApplication>
+#ifdef NYSHALE_HAVE_DBUS
 #include <QDBusConnection>
 #include <QDBusConnectionInterface>
 #include <QDBusMessage>
+#endif
 #include <QDesktopServices>
 #include <QDir>
 #include <QJsonDocument>
 #include <QSaveFile>
-#include <QStandardPaths>
 #include <QTemporaryFile>
 #include <QTimer>
 
@@ -18,8 +19,8 @@ namespace
 {
 VideosApp *s_instance = nullptr;
 
+#ifdef NYSHALE_HAVE_DBUS
 const QString pipPath = QStringLiteral("/org/nyshale/videos/PictureInPicture");
-const QString pipInterface = QStringLiteral("org.nyshale.videos.PictureInPicture");
 const QString pluginName = QStringLiteral("nyshale-videos-picture-in-picture");
 
 QDBusMessage kwinCall(const QString &path, const QString &interface, const QString &method, const QVariantList &arguments)
@@ -64,13 +65,16 @@ if (back) {
     w.frameGeometry = { x: area.x + (area.width - %2) / 2, y: area.y + (area.height - %3) / 2, width: %2, height: %3 };
 }
 )";
+#endif
 }
 
 VideosApp::VideosApp(QObject *parent)
     : QObject(parent)
 {
     s_instance = this;
+#ifdef NYSHALE_HAVE_DBUS
     QDBusConnection::sessionBus().registerObject(pipPath, this, QDBusConnection::ExportScriptableSlots);
+#endif
 }
 
 VideosApp *VideosApp::instance()
@@ -162,14 +166,14 @@ void VideosApp::handle(const QStringList &arguments, const QString &workingDirec
 
 void VideosApp::openConfigFolder()
 {
-    const QString folder = QDir(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation)).filePath(QStringLiteral("nyshale-videos"));
+    const QString folder = VideosPaths::configFolder();
     QDir().mkpath(folder);
     QDesktopServices::openUrl(QUrl::fromLocalFile(folder));
 }
 
 void VideosApp::openPluginFolder()
 {
-    const QString folder = QDir(VideosPaths::dataFolder()).filePath(QStringLiteral("plugins"));
+    const QString folder = VideosPaths::pluginFolder();
     QDir().mkpath(folder);
     QDesktopServices::openUrl(QUrl::fromLocalFile(folder));
 }
@@ -213,41 +217,46 @@ void VideosApp::remember(const QString &geometry)
 void VideosApp::enterPictureInPicture(const QSize &size)
 {
     m_before = QRect();
-    if (!QDBusConnection::sessionBus().interface()->isServiceRegistered(QStringLiteral("org.kde.KWin"))) {
-        // Another window manager: the window shrinks where it is and asks
-        // to stay on top the X11 way.
-        if (m_main) {
-            m_before = m_main->geometry();
-            m_main->setFlag(Qt::WindowStaysOnTopHint, true);
-            m_main->show();
-            // After the window's new smallest size has taken.
-            QTimer::singleShot(120, this, [this, size] {
-                if (m_main) {
-                    m_main->resize(size);
-                }
-            });
-        }
+#ifdef NYSHALE_HAVE_DBUS
+    if (QDBusConnection::sessionBus().interface()->isServiceRegistered(QStringLiteral("org.kde.KWin"))) {
+        runKWinScript(QString::fromLatin1(findWindow).arg(QCoreApplication::applicationPid()).arg(QString::fromLatin1(shrink).arg(size.width()).arg(size.height())));
         return;
     }
-    runKWinScript(QString::fromLatin1(findWindow).arg(QCoreApplication::applicationPid()).arg(QString::fromLatin1(shrink).arg(size.width()).arg(size.height())));
+#endif
+    // Other window managers and Windows: the window shrinks and asks to stay
+    // on top. Windows through Qt's top-most flag, X11 through the same hint.
+    if (m_main) {
+        m_before = m_main->geometry();
+        m_main->setFlag(Qt::WindowStaysOnTopHint, true);
+        m_main->show();
+        // After the window's new smallest size has taken.
+        QTimer::singleShot(120, this, [this, size] {
+            if (m_main) {
+                m_main->resize(size);
+            }
+        });
+    }
 }
 
 void VideosApp::leavePictureInPicture(const QSize &fallback)
 {
-    if (!QDBusConnection::sessionBus().interface()->isServiceRegistered(QStringLiteral("org.kde.KWin"))) {
-        if (m_main) {
-            m_main->setFlag(Qt::WindowStaysOnTopHint, false);
-            m_main->setGeometry(m_before.isValid() ? m_before : QRect(m_main->position(), fallback));
-            m_main->show();
-        }
+#ifdef NYSHALE_HAVE_DBUS
+    if (QDBusConnection::sessionBus().interface()->isServiceRegistered(QStringLiteral("org.kde.KWin"))) {
+        const QString back = m_before.isValid()
+            ? QStringLiteral("{ x: %1, y: %2, width: %3, height: %4 }").arg(m_before.x()).arg(m_before.y()).arg(m_before.width()).arg(m_before.height())
+            : QStringLiteral("null");
+        runKWinScript(QString::fromLatin1(findWindow).arg(QCoreApplication::applicationPid()).arg(QString::fromLatin1(grow).arg(back).arg(fallback.width()).arg(fallback.height())));
         return;
     }
-    const QString back = m_before.isValid()
-        ? QStringLiteral("{ x: %1, y: %2, width: %3, height: %4 }").arg(m_before.x()).arg(m_before.y()).arg(m_before.width()).arg(m_before.height())
-        : QStringLiteral("null");
-    runKWinScript(QString::fromLatin1(findWindow).arg(QCoreApplication::applicationPid()).arg(QString::fromLatin1(grow).arg(back).arg(fallback.width()).arg(fallback.height())));
+#endif
+    if (m_main) {
+        m_main->setFlag(Qt::WindowStaysOnTopHint, false);
+        m_main->setGeometry(m_before.isValid() ? m_before : QRect(m_main->position(), fallback));
+        m_main->show();
+    }
 }
 
+#ifdef NYSHALE_HAVE_DBUS
 void VideosApp::runKWinScript(const QString &source)
 {
     // A short wait: the window's new smallest size has to reach KWin first,
@@ -277,3 +286,4 @@ void VideosApp::runKWinScript(const QString &source)
         });
     });
 }
+#endif

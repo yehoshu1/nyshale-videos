@@ -396,7 +396,7 @@ Window {
             anchors.fill: parent
             z: 80
             active: Ui.contextMenuOpen || everLoaded
-            sourceComponent: Component { ContextMenu { } }
+            sourceComponent: Component { PlayerContextMenu { } }
         }
         Loader {
             id: settingsLoader

@@ -9,28 +9,70 @@ include(GNUInstallDirs)
 # Qt Quick draws the interface; libmpv decodes and renders the picture into
 # the scene through mpv's OpenGL render API.
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Widgets DBus OpenGL Qml Quick QuickControls2)
+set(NYSHALE_QT_COMPONENTS Core Gui Widgets OpenGL Qml Quick QuickControls2)
+if(UNIX AND NOT APPLE)
+    list(APPEND NYSHALE_QT_COMPONENTS DBus)
+endif()
+find_package(Qt6 6.8 REQUIRED COMPONENTS ${NYSHALE_QT_COMPONENTS})
 find_package(PkgConfig REQUIRED)
-pkg_check_modules(MPV REQUIRED IMPORTED_TARGET mpv>=2.0)
+pkg_check_modules(MPV REQUIRED mpv>=2.0)
+# Resolve only libmpv's own header and library. The pkg-config module pulls in
+# every FFmpeg and codec include path, and MSYS2 emits some as Unix paths that
+# CMake cannot use as Windows include directories.
+find_path(MPV_INCLUDE_DIR NAMES mpv/client.h HINTS ${MPV_INCLUDEDIR} ${MPV_INCLUDE_DIRS})
+find_library(MPV_LIBRARY NAMES mpv libmpv HINTS ${MPV_LIBDIR} ${MPV_LIBRARY_DIRS})
+if(NOT MPV_INCLUDE_DIR OR NOT MPV_LIBRARY)
+    message(FATAL_ERROR "libmpv development files were not found (mpv/client.h and libmpv)")
+endif()
+add_library(MPV::mpv UNKNOWN IMPORTED)
+set_target_properties(MPV::mpv PROPERTIES
+    IMPORTED_LOCATION "${MPV_LIBRARY}"
+    INTERFACE_INCLUDE_DIRECTORIES "${MPV_INCLUDE_DIR}"
+)
 find_package(ZLIB REQUIRED)
 
 qt_standard_project_setup(REQUIRES 6.8)
 
 set(NYSHALE_VIDEOS_SOURCES
+    src/appsettings.h src/appsettings.cpp
     src/paths.h
+    src/platform.h
     src/prefs.h src/prefs.cpp
     src/positions.cpp src/positions.h
     src/thumbnails.cpp src/thumbnails.h
     src/library.cpp src/library.h
     src/player.cpp src/player.h
     src/videooutput.cpp src/videooutput.h
-    src/inhibitor.cpp src/inhibitor.h
-    src/mpris.cpp src/mpris.h
+    src/inhibitor.h
     src/videosapp.cpp src/videosapp.h
 )
 
+if(TARGET Qt6::DBus)
+    list(APPEND NYSHALE_VIDEOS_SOURCES
+        src/mpris.cpp src/mpris.h
+        src/inhibitor_dbus.cpp
+        src/platform_linux.cpp
+    )
+elseif(WIN32)
+    list(APPEND NYSHALE_VIDEOS_SOURCES
+        src/inhibitor_win.cpp
+        src/platform_win.cpp
+    )
+else()
+    list(APPEND NYSHALE_VIDEOS_SOURCES
+        src/inhibitor_fallback.cpp
+        src/platform_fallback.cpp
+    )
+endif()
+
 qt_add_executable(nyshale-videos src/main.cpp)
+if(WIN32)
+    target_sources(nyshale-videos PRIVATE data/windows/nyshale-videos.rc)
+endif()
 target_compile_definitions(nyshale-videos PRIVATE NYSHALE_VIDEOS_VERSION="${PROJECT_VERSION}" QT_NO_KEYWORDS)
+if(TARGET Qt6::DBus)
+    target_compile_definitions(nyshale-videos PRIVATE NYSHALE_HAVE_DBUS=1)
+endif()
 
 file(GLOB QML_SOURCES RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} qml/*.qml)
 set(QML_SINGLETONS qml/Theme.qml qml/Ui.qml)
@@ -50,15 +92,27 @@ qt_add_qml_module(nyshale-videos
 
 target_include_directories(nyshale-videos PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_link_libraries(nyshale-videos PRIVATE
-    Qt6::Core Qt6::Gui Qt6::Widgets Qt6::DBus Qt6::OpenGL Qt6::Qml Qt6::Quick Qt6::QuickControls2
-    PkgConfig::MPV ZLIB::ZLIB
+    Qt6::Core Qt6::Gui Qt6::Widgets Qt6::OpenGL Qt6::Qml Qt6::Quick Qt6::QuickControls2
+    MPV::mpv ZLIB::ZLIB
 )
+if(TARGET Qt6::DBus)
+    target_link_libraries(nyshale-videos PRIVATE Qt6::DBus)
+endif()
 
-install(TARGETS nyshale-videos RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
-install(FILES data/org.nyshale.videos.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
-install(FILES data/org.nyshale.videos.metainfo.xml DESTINATION ${CMAKE_INSTALL_DATADIR}/metainfo)
-install(FILES data/nyshale-videos.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
-install(FILES data/nyshale-videos.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/pixmaps)
+if(WIN32)
+    install(TARGETS nyshale-videos RUNTIME DESTINATION .)
+else()
+    install(TARGETS nyshale-videos RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+endif()
+if(UNIX AND NOT APPLE)
+    install(FILES data/org.nyshale.videos.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+    install(FILES data/org.nyshale.videos.metainfo.xml DESTINATION ${CMAKE_INSTALL_DATADIR}/metainfo)
+    install(FILES data/nyshale-videos.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
+    install(FILES data/nyshale-videos.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/pixmaps)
+elseif(WIN32)
+    install(FILES data/nyshale-videos.svg data/README-Windows.txt DESTINATION .)
+    install(FILES LICENSE README.md CHANGELOG.md DESTINATION .)
+endif()
 
 # ---- Tests ------------------------------------------------------------------
 include(CTest)

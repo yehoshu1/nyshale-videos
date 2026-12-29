@@ -1,8 +1,8 @@
 #include "prefs.h"
+#include "appsettings.h"
 
 #include <QCoreApplication>
 #include <QGuiApplication>
-#include <QSettings>
 #include <QStyleHints>
 
 namespace
@@ -26,7 +26,7 @@ Prefs::Prefs(QObject *parent)
         });
     }
 
-    QSettings store;
+    QSettings &store = appSettings();
     const QVariantMap defs = defaults();
     for (auto it = defs.cbegin(); it != defs.cend(); ++it) {
         const QString key = QStringLiteral("Prefs/") + it.key();
@@ -165,14 +165,15 @@ void Prefs::setValue(const QString &key, const QVariant &value)
         return;
     }
     m_settings.insert(key, value);
-    QSettings store;
+    QSettings &store = appSettings();
     store.setValue(QStringLiteral("Prefs/") + key, value);
+    store.sync();
     Q_EMIT settingsChanged();
 }
 
 void Prefs::reset(const QString &key)
 {
-    QSettings store;
+    QSettings &store = appSettings();
     if (key.isEmpty()) {
         for (auto it = m_settings.begin(); it != m_settings.end(); ++it) {
             store.remove(QStringLiteral("Prefs/") + it.key());
@@ -182,6 +183,7 @@ void Prefs::reset(const QString &key)
         store.remove(QStringLiteral("Prefs/") + key);
         m_settings.insert(key, defaultValue(key));
     }
+    store.sync();
     Q_EMIT settingsChanged();
 }
 

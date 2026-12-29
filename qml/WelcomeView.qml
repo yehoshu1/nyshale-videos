@@ -417,7 +417,7 @@ Item {
                     Column {
                         spacing: 3
                         Text { text: "Playback History"; color: Theme.text; font.family: Theme.fontFamily; font.pixelSize: 25; font.weight: Font.Bold }
-                        Text { text: "Kept privately on this PC in ~/.local/share/nyshale-videos/positions.json"; color: Theme.text2; font.family: Theme.fontFamily; font.pixelSize: 12 }
+                        Text { text: "Kept privately on this PC in " + Library.dataFolder; color: Theme.text2; font.family: Theme.fontFamily; font.pixelSize: 12 }
                     }
                     Item { Layout.fillWidth: true }
                     ActionButton {

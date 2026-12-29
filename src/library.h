@@ -15,6 +15,13 @@ class Library : public QObject
     QML_SINGLETON
 
     Q_PROPERTY(QString videosFolder READ videosFolder CONSTANT)
+    Q_PROPERTY(QString dataFolder READ dataFolder CONSTANT)
+    Q_PROPERTY(QString cacheFolder READ cacheFolder CONSTANT)
+    Q_PROPERTY(QString configFolder READ configFolder CONSTANT)
+    Q_PROPERTY(QString subtitleFolder READ subtitleFolder CONSTANT)
+    Q_PROPERTY(QString screenshotFolder READ screenshotFolder CONSTANT)
+    Q_PROPERTY(QString mpvConfigFile READ mpvConfigFile CONSTANT)
+    Q_PROPERTY(QString mpvScriptsFolder READ mpvScriptsFolder CONSTANT)
 
 public:
     explicit Library(QObject *parent);
@@ -22,6 +29,15 @@ public:
     static Library *create(QQmlEngine *, QJSEngine *);
 
     QString videosFolder() const;
+    // Real folders in the platform's separators, for display in settings and
+    // the welcome view instead of hard-coded Unix paths.
+    QString dataFolder() const;
+    QString cacheFolder() const;
+    QString configFolder() const;
+    QString subtitleFolder() const;
+    QString screenshotFolder() const;
+    QString mpvConfigFile() const;
+    QString mpvScriptsFolder() const;
 
     static bool isVideo(const QString &path);
     // The videos directly in a folder, by name as Files sorts them.

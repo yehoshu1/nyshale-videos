@@ -1,4 +1,5 @@
 #include "player.h"
+#include "appsettings.h"
 #include "library.h"
 #include "paths.h"
 #include "positions.h"
@@ -23,7 +24,6 @@
 #include <QRandomGenerator>
 #include <QSaveFile>
 #include <QSettings>
-#include <QStandardPaths>
 #include <QUrl>
 
 #include <algorithm>
@@ -196,7 +196,7 @@ Player::Player(QObject *parent)
 {
     s_instance = this;
 
-    QSettings settings;
+    QSettings &settings = appSettings();
     m_volume = std::clamp(settings.value(QStringLiteral("Player/volume"), 100).toInt(), 0, 100);
     m_muted = settings.value(QStringLiteral("Player/muted"), false).toBool();
     m_speed = std::clamp(std::round(settings.value(QStringLiteral("Player/speed"), 1.0).toDouble() / speedStep) * speedStep, minimumSpeed, maximumSpeed);
@@ -213,7 +213,7 @@ Player::Player(QObject *parent)
     // lookups (ytdl), and none of mpv's own keys or on-screen controls,
     // which Videos draws itself.
     const bool useMpvConfig = Prefs::instance()->settings().value(QStringLiteral("useMpvConfig"), false).toBool();
-    const QString configDir = QDir(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation)).filePath(QStringLiteral("nyshale-videos"));
+    const QString configDir = VideosPaths::configFolder();
     if (useMpvConfig) {
         mpv_set_option_string(m_mpv, "config-dir", configDir.toUtf8().constData());
     }
@@ -244,8 +244,13 @@ Player::Player(QObject *parent)
     for (const auto &option : options) {
         mpv_set_option_string(m_mpv, option[0], option[1]);
     }
+    const QString mpvLogFile = qEnvironmentVariable("NYSHALE_VIDEOS_MPV_LOG_FILE");
+    if (!mpvLogFile.isEmpty()) {
+        mpv_set_option_string(m_mpv, "log-file", mpvLogFile.toUtf8().constData());
+    }
     // NYSHALE_VIDEOS_MPV_LOG=1 prints mpv's own log, to see why a file
-    // will not play.
+    // will not play. Windows GUI builds have no console for terminal output;
+    // NYSHALE_VIDEOS_MPV_LOG_FILE=<path> writes the same log to a file.
     if (qEnvironmentVariableIntValue("NYSHALE_VIDEOS_MPV_LOG") > 0) {
         mpv_set_option_string(m_mpv, "terminal", "yes");
         mpv_set_option_string(m_mpv, "msg-level", "all=v");
@@ -1224,11 +1229,12 @@ void Player::rememberPosition()
 void Player::saveSettings()
 {
     m_settings.stop();
-    QSettings settings;
+    QSettings &settings = appSettings();
     settings.setValue(QStringLiteral("Player/volume"), m_volume);
     settings.setValue(QStringLiteral("Player/muted"), m_muted);
     settings.setValue(QStringLiteral("Player/speed"), m_speed);
     settings.setValue(QStringLiteral("Player/aspect"), m_aspect);
+    settings.sync();
 }
 
 // ---------------------------------------------------------------------------

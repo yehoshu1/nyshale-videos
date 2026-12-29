@@ -3,6 +3,7 @@
 // Run with ctest (or ./nyshale-videos-tests) under QT_QPA_PLATFORM=offscreen;
 // ffmpeg is used to generate small sample clips in a temporary directory.
 
+#include "appsettings.h"
 #include "library.h"
 #include "player.h"
 #include "positions.h"
@@ -21,6 +22,7 @@
 #include <QProcess>
 #include <QQuickItem>
 #include <QQuickWindow>
+#include <QSGRendererInterface>
 #include <QSettings>
 #include <QSignalSpy>
 #include <QStandardPaths>
@@ -72,6 +74,7 @@ private slots:
     void initTestCase();
     void prefsDefaults();
     void prefsPersistence();
+    void storageLayout();
     void prefsMappedToMpv();
     void positionsAndHistory();
     void playbackAndPlaylist();
@@ -214,7 +217,7 @@ void TestVideos::prefsPersistence()
 {
     resetPrefs();
     Prefs *prefs = Prefs::instance();
-    QSettings store;
+    QSettings &store = appSettings();
     prefs->setValue(QStringLiteral("theme"), QStringLiteral("light"));
     QCOMPARE(prefs->settings().value(QStringLiteral("theme")).toString(), QStringLiteral("light"));
     QCOMPARE(store.value(QStringLiteral("Prefs/theme")).toString(), QStringLiteral("light"));
@@ -230,6 +233,33 @@ void TestVideos::prefsPersistence()
     QCOMPARE(prefs->settings().value(QStringLiteral("brightness")).toInt(), 0);
     QCOMPARE(prefs->settings().value(QStringLiteral("theme")).toString(), QStringLiteral("dark"));
     QVERIFY(!store.contains(QStringLiteral("Prefs/brightness")));
+}
+
+void TestVideos::storageLayout()
+{
+    // The test root redirects every writable folder on every platform.
+    const QString root = QDir::cleanPath(qEnvironmentVariable("NYSHALE_VIDEOS_HOME"));
+    QVERIFY(!root.isEmpty());
+    QCOMPARE(QDir::cleanPath(VideosPaths::videosFolder()), QDir(root).filePath(QStringLiteral("Videos")));
+    QCOMPARE(QDir::cleanPath(VideosPaths::dataFolder()), QDir(root).filePath(QStringLiteral("data")));
+    QCOMPARE(QDir::cleanPath(VideosPaths::cacheFolder()), QDir(root).filePath(QStringLiteral("cache")));
+    QCOMPARE(QDir::cleanPath(VideosPaths::configFolder()), QDir(root).filePath(QStringLiteral("config")));
+    QCOMPARE(QDir::cleanPath(VideosPaths::prefsFile()), QDir(VideosPaths::configFolder()).filePath(QStringLiteral("videos.ini")));
+    QVERIFY(QDir::cleanPath(VideosPaths::subtitleFolder()).startsWith(QDir::cleanPath(VideosPaths::cacheFolder())));
+    QVERIFY(QDir::cleanPath(VideosPaths::screenshotFolder()).startsWith(root));
+
+    // Values reach the INI file itself, not a platform registry.
+    resetPrefs();
+    Prefs::instance()->setValue(QStringLiteral("seekStep"), 7);
+    QSettings file(VideosPaths::prefsFile(), QSettings::IniFormat);
+    QCOMPARE(file.value(QStringLiteral("Prefs/seekStep")).toInt(), 7);
+    resetPrefs();
+
+    // QML receives display-ready folders in the platform's separators.
+    Library *library = Library::instance();
+    QCOMPARE(library->dataFolder(), QDir::toNativeSeparators(VideosPaths::dataFolder()));
+    QCOMPARE(library->configFolder(), QDir::toNativeSeparators(VideosPaths::configFolder()));
+    QCOMPARE(library->mpvConfigFile(), QDir::toNativeSeparators(QDir(VideosPaths::configFolder()).filePath(QStringLiteral("mpv.conf"))));
 }
 
 void TestVideos::prefsMappedToMpv()
@@ -791,13 +821,19 @@ int main(int argc, char **argv)
     const QString runtimeDir = QDir(root).filePath(QStringLiteral("run"));
     QDir().mkpath(runtimeDir);
     QFile::setPermissions(runtimeDir, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
+    qputenv("NYSHALE_VIDEOS_HOME", root.toUtf8());
     qputenv("HOME", root.toUtf8());
     qputenv("XDG_CONFIG_HOME", QDir(root).filePath(QStringLiteral("config")).toUtf8());
     qputenv("XDG_DATA_HOME", QDir(root).filePath(QStringLiteral("data")).toUtf8());
     qputenv("XDG_CACHE_HOME", QDir(root).filePath(QStringLiteral("cache")).toUtf8());
     qputenv("XDG_RUNTIME_DIR", runtimeDir.toUtf8());
     qputenv("USER", "nyshale-test");
+    qputenv("USERNAME", "nyshale-test");
 
+    // The real app renders through OpenGL because libmpv draws into Qt
+    // Quick's OpenGL context. Qt 6 defaults to Direct3D 11 on Windows, so the
+    // test window has to choose the same backend as main.cpp.
+    QQuickWindow::setGraphicsApi(QSGRendererInterface::OpenGL);
     QApplication app(argc, argv);
     app.setOrganizationDomain(QStringLiteral("nyshale.org"));
     app.setOrganizationName(QStringLiteral("nyshale"));

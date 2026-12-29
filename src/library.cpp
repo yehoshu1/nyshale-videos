@@ -1,11 +1,9 @@
 #include "library.h"
 #include "paths.h"
+#include "platform.h"
 
 #include <QCollator>
 #include <QCoreApplication>
-#include <QDBusConnection>
-#include <QDBusMessage>
-#include <QDesktopServices>
 #include <QDir>
 #include <QDirIterator>
 #include <QFileInfo>
@@ -98,6 +96,41 @@ QString Library::videosFolder() const
     return VideosPaths::videosFolder();
 }
 
+QString Library::dataFolder() const
+{
+    return VideosPaths::displayPath(VideosPaths::dataFolder());
+}
+
+QString Library::cacheFolder() const
+{
+    return VideosPaths::displayPath(VideosPaths::cacheFolder());
+}
+
+QString Library::configFolder() const
+{
+    return VideosPaths::displayPath(VideosPaths::configFolder());
+}
+
+QString Library::subtitleFolder() const
+{
+    return VideosPaths::displayPath(VideosPaths::subtitleFolder());
+}
+
+QString Library::screenshotFolder() const
+{
+    return VideosPaths::displayPath(VideosPaths::screenshotFolder());
+}
+
+QString Library::mpvConfigFile() const
+{
+    return VideosPaths::displayPath(QDir(VideosPaths::configFolder()).filePath(QStringLiteral("mpv.conf")));
+}
+
+QString Library::mpvScriptsFolder() const
+{
+    return VideosPaths::displayPath(QDir(VideosPaths::configFolder()).filePath(QStringLiteral("scripts")));
+}
+
 bool Library::isVideo(const QString &path)
 {
     const qsizetype dot = path.lastIndexOf(QLatin1Char('.'));
@@ -175,16 +208,36 @@ QString Library::placeOf(const QString &folder) const
     const QString videos = QDir::cleanPath(videosFolder());
     const QString home = QDir::cleanPath(QDir::homePath());
     const QString arrow = QStringLiteral(" › ");
+#ifdef Q_OS_WIN
+    constexpr Qt::CaseSensitivity pathCase = Qt::CaseInsensitive;
+#else
+    constexpr Qt::CaseSensitivity pathCase = Qt::CaseSensitive;
+#endif
+    const auto isUnder = [](const QString &path, const QString &root) {
+        if (path.compare(root, pathCase) == 0) {
+            return true;
+        }
+        const QString prefix = root.endsWith(QLatin1Char('/')) ? root : root + QLatin1Char('/');
+        return path.startsWith(prefix, pathCase);
+    };
+    const auto relParts = [](const QString &root, const QString &path) {
+        const QString relative = QDir(root).relativeFilePath(path);
+        if (relative == QLatin1String(".") || relative.isEmpty()) {
+            return QStringList{};
+        }
+        return relative.split(QLatin1Char('/'), Qt::SkipEmptyParts);
+    };
     QStringList parts;
-    if (clean == videos || clean.startsWith(videos + QLatin1Char('/'))) {
+    if (isUnder(clean, videos)) {
         parts.append(QCoreApplication::translate("Library", "Videos"));
-        parts.append(clean.mid(videos.size()).split(QLatin1Char('/'), Qt::SkipEmptyParts));
-    } else if (clean == home) {
+        parts.append(relParts(videos, clean));
+    } else if (clean.compare(home, pathCase) == 0) {
         parts.append(QCoreApplication::translate("Library", "Home"));
-    } else if (clean.startsWith(home + QLatin1Char('/'))) {
-        parts = clean.mid(home.size()).split(QLatin1Char('/'), Qt::SkipEmptyParts);
+    } else if (isUnder(clean, home)) {
+        parts = relParts(home, clean);
     } else {
-        parts.append(QFileInfo(clean).fileName().isEmpty() ? clean : QFileInfo(clean).fileName());
+        const QString name = QFileInfo(clean).fileName();
+        parts.append(name.isEmpty() ? clean : name);
     }
     // The last two places say enough; a deep path would cover the picture.
     if (parts.size() > 2) {
@@ -195,14 +248,7 @@ QString Library::placeOf(const QString &folder) const
 
 void Library::showInFiles(const QString &path) const
 {
-    const QUrl url = QUrl::fromLocalFile(path);
-    QDBusMessage message = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.FileManager1"), QStringLiteral("/org/freedesktop/FileManager1"),
-                                                          QStringLiteral("org.freedesktop.FileManager1"), QStringLiteral("ShowItems"));
-    message << QStringList{url.toString()} << QString();
-    const QDBusMessage reply = QDBusConnection::sessionBus().call(message, QDBus::Block, 2000);
-    if (reply.type() != QDBusMessage::ReplyMessage) {
-        QDesktopServices::openUrl(QUrl::fromLocalFile(QFileInfo(path).absolutePath()));
-    }
+    Platform::showInFiles(path);
 }
 
 QVariantMap Library::fileInfo(const QString &path) const
