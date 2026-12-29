@@ -9,9 +9,11 @@
 #
 # PACKAGED=1 strips the MSYS2 toolchain from PATH for the app process, proving
 # the extracted portable bundle carries its own Qt, libmpv and codec DLLs.
-# Add EXTRA_PATH to supply a graphics driver in that stripped environment
-# (CI points it at modern Mesa llvmpipe and sets GALLIUM_DRIVER=llvmpipe,
-# LIBGL_ALWAYS_SOFTWARE=1; the renderer itself is not bundled).
+# The ZIP also bundles the optional Mesa llvmpipe fallback, so
+#   QT_OPENGL=software PACKAGED=1 bash tests/windows_smoke.sh <bundled exe>
+# renders without any external graphics DLLs. Without QT_OPENGL the normal
+# executable uses the machine's OpenGL driver. Add EXTRA_PATH only when
+# testing an unbundled build with an external renderer.
 set -euo pipefail
 
 if [ $# -lt 1 ]; then

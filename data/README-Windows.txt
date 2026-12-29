@@ -1,14 +1,16 @@
 Nyshale Videos for Windows
 ==========================
 
-This folder is self-contained. Run nyshale-videos.exe.
+This folder is self-contained.
 
-Nyshale Videos needs a working OpenGL 3.3+ graphics driver. On a normal PC
-that is the graphics-card driver. On a virtual machine or remote desktop with
-no usable OpenGL, install a modern Mesa llvmpipe OpenGL driver for Windows
-(as the Windows CI job does) and place its opengl32.dll with its companion
-DLLs where the app can load them; the older Qt software OpenGL DLL
-(Mesa 11.2 / OpenGL 3.0) is not sufficient for Qt 6.12 Quick.
+Normal start: run nyshale-videos.exe. It uses the PC's OpenGL 3.3+ graphics
+driver (the graphics-card driver on a normal PC).
+
+No usable graphics driver (virtual machine, remote desktop, basic display)?
+Run nyshale-videos-software.bat instead. It selects the bundled modern Mesa
+llvmpipe renderer (opengl32sw.dll plus its companion DLLs). Qt only loads
+opengl32sw.dll when software OpenGL is requested or desktop OpenGL fails, so
+the normal executable leaves a working hardware driver in charge.
 
 Files you open stay where they are. Preferences, mpv.conf and scripts live in
 %LOCALAPPDATA%\nyshale-videos\ (videos.ini, mpv.conf, scripts\). Playback
@@ -31,5 +33,5 @@ service) or System Media Transport Controls yet. Picture in picture uses the
 normal top-most window behaviour.
 
 Nyshale Videos is free software under GPL-3.0-or-later (see LICENSE). libmpv,
-FFmpeg and Qt are separate upstream libraries; see their upstream projects
-for their licence texts and corresponding sources.
+FFmpeg, Qt and Mesa are separate upstream libraries; see their upstream
+projects for their licence texts and corresponding sources.

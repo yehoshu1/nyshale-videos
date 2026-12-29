@@ -83,7 +83,7 @@ class Harness:
     def new_root(self, name):
         self.app_counter += 1
         d = self.root / f"{self.app_counter:02d}-{name}"
-        (d / "config" / "nyshale-videos").mkdir(parents=True, exist_ok=True)
+        (d / "config").mkdir(parents=True, exist_ok=True)
         (d / "run").mkdir(exist_ok=True)
         os.chmod(d / "run", 0o700)
         return d
@@ -93,13 +93,13 @@ class App:
     def __init__(self, harness, name, prefs=None, mpv_conf=None, extra_args=None):
         self.h = harness
         self.root = harness.new_root(name)
-        cfg = self.root / "config" / "nyshale-videos" / "videos.ini"
+        cfg = self.root / "config" / "videos.ini"
         lines = ["[Prefs]"]
         for key, value in (prefs or {}).items():
             lines.append(f"{key}={str(value).lower() if isinstance(value, bool) else value}")
         cfg.write_text("\n".join(lines) + "\n")
         if mpv_conf is not None:
-            mpv_dir = self.root / "config" / "nyshale-videos"
+            mpv_dir = self.root / "config"
             mpv_dir.mkdir(parents=True, exist_ok=True)
             (mpv_dir / "mpv.conf").write_text(mpv_conf)
         self.state_path = self.root / "state.json"

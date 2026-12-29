@@ -320,11 +320,11 @@ void TestVideos::prefsMappedToMpv()
     prefs->setValue(QStringLiteral("subLanguage"), QStringLiteral("spa"));
     QTRY_COMPARE_WITH_TIMEOUT(mpvString("sub-font"), QStringLiteral("DejaVu Sans"), 3000);
     QTRY_VERIFY_WITH_TIMEOUT(std::abs(mpvNumber("sub-font-size") - 40) < 0.01, 3000);
-    QVERIFY(mpvString("sub-color").contains(QStringLiteral("FFE066"), Qt::CaseInsensitive));
+    QTRY_VERIFY_WITH_TIMEOUT(mpvString("sub-color").contains(QStringLiteral("FFE066"), Qt::CaseInsensitive), 3000);
     QTRY_VERIFY_WITH_TIMEOUT(std::abs(mpvNumber("sub-border-size") - 4) < 0.01, 3000);
-    QVERIFY(mpvString("sub-border-color").contains(QStringLiteral("FF0000"), Qt::CaseInsensitive));
+    QTRY_VERIFY_WITH_TIMEOUT(mpvString("sub-border-color").contains(QStringLiteral("FF0000"), Qt::CaseInsensitive), 3000);
     QTRY_VERIFY_WITH_TIMEOUT(std::abs(mpvNumber("sub-shadow-offset") - 2) < 0.01, 3000);
-    QVERIFY2(mpvString("sub-shadow-color").contains(QStringLiteral("00FF00"), Qt::CaseInsensitive), qPrintable(mpvString("sub-shadow-color")));
+    QTRY_VERIFY_WITH_TIMEOUT(mpvString("sub-shadow-color").contains(QStringLiteral("00FF00"), Qt::CaseInsensitive), 3000);
     QTRY_COMPARE_WITH_TIMEOUT(mpvString("sub-align-x"), QStringLiteral("left"), 3000);
     QTRY_VERIFY_WITH_TIMEOUT(std::abs(mpvNumber("sub-pos") - 80) < 0.01, 3000);
     QTRY_VERIFY_WITH_TIMEOUT(std::abs(mpvNumber("sub-margin-x") - 31) < 0.01, 3000);

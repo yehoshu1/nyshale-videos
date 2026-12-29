@@ -28,9 +28,12 @@
 - Windows CI job: 13 QTest cases on Mesa llvmpipe, portable ZIP build, then
   extracted-ZIP render/capture smoke test with the build toolchain removed
   from `PATH`. `tests/windows_smoke.sh` covers the same flow locally.
+- Optional software OpenGL fallback bundled as Mesa llvmpipe under Qt's
+  `opengl32sw.dll` name with `nyshale-videos-software.bat`. The normal
+  executable keeps the hardware driver; the batch file selects llvmpipe on
+  machines without OpenGL 3.3+. The ZIP also ships Mesa's companion DLLs.
 - Not yet implemented on Windows: System Media Transport Controls (media
-  keys / media flyout) and a Windows installer. A working OpenGL 3.3+ driver
-  is required.
+  keys / media flyout) and a Windows installer.
 
 ## 0.3.0 (2026-12-28)
 

@@ -50,7 +50,7 @@ GitHub Actions for every release tag and attached to the
 
 | Format | Built on / for | Install |
 |---|---|---|
-| `.zip` (Windows x64) | Windows 10/11 x64 | Unzip `nyshale-videos-<version>-windows-x64-portable.zip` and run `nyshale-videos.exe`. No installer or separate Qt/mpv install is needed. |
+| `.zip` (Windows x64) | Windows 10/11 x64 | Unzip `nyshale-videos-<version>-windows-x64-portable.zip` and run `nyshale-videos.exe` (or `nyshale-videos-software.bat` on a machine without a usable graphics driver). No installer or separate Qt/mpv install is needed. |
 | `.deb` | Debian 13 (trixie), usable on Debian 13+ and Ubuntu 25.04+ | `sudo apt install ./nyshale-videos_<version>_amd64.deb` |
 | `.rpm` (Fedora) | Fedora 45 | `sudo dnf install ./nyshale-videos-<version>-1.fc45.x86_64.rpm` |
 | `.rpm` (openSUSE) | openSUSE Tumbleweed | `sudo zypper install --allow-unsigned-rpm ./nyshale-videos-<version>-1.x86_64.rpm` |
@@ -59,8 +59,10 @@ GitHub Actions for every release tag and attached to the
 
 The Windows ZIP bundles Qt 6 libraries, QML modules and plugins, libmpv,
 FFmpeg, codec DLLs, the MinGW runtime, a CA bundle and the documentation, so it
-can be extracted anywhere. Windows needs a working OpenGL 3.3+ graphics driver
-(hardware drivers, or Mesa llvmpipe for CI and GPU-less machines).
+can be extracted anywhere. It uses the machine's OpenGL driver by default and
+also includes Mesa llvmpipe as an optional software fallback. On a machine
+without a usable OpenGL 3.3+ driver, run `nyshale-videos-software.bat` instead
+of the executable.
 
 The AppImage bundles the Qt 6 libraries, QML modules, Qt plugins, libmpv and
 FFmpeg libraries, so it needs no installation; on systems without FUSE run it
@@ -332,13 +334,17 @@ VERSION=0.3.0 bash packaging/build-windows.sh
 `packaging/build-windows.sh` installs into a staging folder, writes a
 `qt.conf`, runs `windeployqt6 --qmldir qml` (which also pulls libmpv, FFmpeg,
 codec DLLs and the MinGW runtime), adds a CA bundle and archives the result.
-The ZIP runs from any folder without MSYS2 installed. Windows needs a
-working OpenGL 3.3+ driver.
+The ZIP runs from any folder without MSYS2 installed. It normally uses the
+machine's OpenGL driver. If MSYS2 Mesa is installed at build time, the script
+also bundles Mesa llvmpipe as `opengl32sw.dll` plus
+`nyshale-videos-software.bat`. Qt loads that DLL only when desktop OpenGL
+fails or the batch file sets `QT_OPENGL=software`; `main.cpp` selects
+llvmpipe for it. The package never ships Mesa as `opengl32.dll`, so it does
+not override a working graphics driver.
 
 On a machine without a hardware OpenGL driver (including GitHub's Windows
-runners), install `mingw-w64-ucrt-x86_64-mesa`, copy
-`/ucrt64/bin/opengl32.dll` beside the test executable, and select Mesa's
-llvmpipe:
+runners), the tests use `mingw-w64-ucrt-x86_64-mesa`, copying
+`/ucrt64/bin/opengl32.dll` beside the test executable and selecting llvmpipe:
 
 ```sh
 cd build-windows
@@ -346,8 +352,13 @@ cp /ucrt64/bin/opengl32.dll opengl32.dll
 GALLIUM_DRIVER=llvmpipe LIBGL_ALWAYS_SOFTWARE=1 \
   NYSHALE_VIDEOS_HOME="$PWD/test-home" \
   ./nyshale-videos-tests.exe -o test-results.txt,txt
-# render welcome + player scenes from the packaged ZIP with only Mesa outside PATH
-PACKAGED=1 bash ../tests/windows_smoke.sh path/to/extracted/nyshale-videos.exe
+```
+
+The packaged ZIP carries its own optional Mesa llvmpipe fallback, so its
+smoke test needs no external renderer:
+
+```sh
+QT_OPENGL=software PACKAGED=1 bash tests/windows_smoke.sh path/to/extracted/nyshale-videos.exe
 ```
 
 Build dependencies per distribution:
@@ -401,7 +412,8 @@ GitHub Actions (`.github/workflows/ci.yml`) runs five jobs:
 - **`windows`** (`windows-latest`, MSYS2 UCRT64): builds the app and tests,
   runs all 13 QTest cases on Mesa llvmpipe, builds the portable ZIP, extracts
   it and renders the welcome and player scenes with the toolchain stripped
-  from `PATH`, proving Qt, libmpv and FFmpeg come from the bundle.
+  from `PATH` and `QT_OPENGL=software`, proving Qt, libmpv, FFmpeg and the
+  optional bundled llvmpipe fallback come from the ZIP itself.
 - **`release`** (on `v*` tags): downloads all package artifacts (including the
   Windows ZIP) and publishes them with generated release notes.
 
@@ -539,9 +551,10 @@ unused storage keys (`showTitlebar`, `onlineSubtitleProvider`, `pluginHistory`).
   Media Transport Controls bridge yet, so hardware media keys and the Windows
   media flyout do not control playback. Screen-awake inhibition, Explorer
   reveal, top-most picture in picture and native file/folder dialogs work.
-- Windows needs an OpenGL 3.3+ driver. A GPU-less Windows machine can use
-  modern Mesa llvmpipe as in the Windows test section; an older Qt software
-  GL DLL (llvmpipe 3.0) is not enough for Qt 6.12's Qt Quick backend.
+- The Windows ZIP uses the machine's OpenGL 3.3+ driver by default. On a
+  GPU-less machine run `nyshale-videos-software.bat`, which selects the
+  bundled modern Mesa llvmpipe (`opengl32sw.dll`). The older Mesa 11.2
+  software DLL (OpenGL 3.0) is not enough for Qt 6.12's Quick backend.
 - Timeline hover previews show time and chapter, not per-frame thumbnails;
   library covers are single stills (a headless libmpv frame at 10 %).
 - Some MKV files with chapters may not get a library cover (the thumbnail
@@ -556,8 +569,8 @@ unused storage keys (`showTitlebar`, `onlineSubtitleProvider`, `pluginHistory`).
   live KWin Wayland desktop and played a 4K AV1 video with subtitles. On
   Windows the 13 QTest cases pass on hardware OpenGL and Mesa llvmpipe, the
   packaged ZIP renders welcome/player screenshots with the build toolchain
-  removed from `PATH`, and D3D11VA copy hardware decoding was observed active
-  in mpv's log on an Intel GPU.
+  removed from `PATH` and its bundled llvmpipe fallback, and D3D11VA copy
+  hardware decoding was observed active in mpv's log on an Intel GPU.
 
 ## Licence
 
