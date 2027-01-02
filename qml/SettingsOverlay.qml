@@ -1487,7 +1487,7 @@ Rectangle {
                                 spacing: 6
                                 Text {
                                     width: parent.width
-                                    text: "ASS/SSA subtitles keep their authored styles; the text style settings above apply to plain-text (SRT, WebVTT) subtitles and bitmap subtitles are drawn as images by libmpv. Downloaded subtitles are saved to ~/.cache/nyshale-videos/subtitles and loaded straight away."
+                                    text: "ASS/SSA subtitles keep their authored styles; the text style settings above apply to plain-text (SRT, WebVTT) subtitles and bitmap subtitles are drawn as images by libmpv. Downloaded subtitles are saved to " + Library.subtitleFolder + " and loaded straight away."
                                     color: Theme.text2
                                     font.family: Theme.fontFamily
                                     font.pixelSize: 12
@@ -1688,7 +1688,7 @@ Rectangle {
                         spacing: 12
                         Text { text: "Key Bindings"; color: Theme.text; font.family: Theme.fontFamily; font.pixelSize: 24; font.weight: Font.Bold }
                         Text {
-                            text: "Shortcuts follow IINA's defaults, adapted to Linux desktop modifiers (Ctrl in place of Command). “Watching” shortcuts are active while a video is open."
+                            text: "Shortcuts follow IINA's defaults with desktop modifiers (Ctrl in place of Command). “Watching” shortcuts are active while a video is open."
                             color: Theme.text2
                             font.family: Theme.fontFamily
                             font.pixelSize: 12
@@ -1718,7 +1718,7 @@ Rectangle {
                                         { keys: ["\\"], action: "Normal speed (1×)" },
                                         { keys: ["L"], action: "Toggle loop of the current file" },
                                         { keys: ["⇧L"], action: "Toggle loop of the playlist" },
-                                        { keys: ["Ctrl+S"], action: "Save a screenshot to Pictures/Screenshots" },
+                                        { keys: ["Ctrl+S"], action: "Save a screenshot to " + Library.screenshotFolder },
                                         { keys: ["S"], action: "Show / hide the settings sidebar" },
                                         { keys: ["B"], action: "Show / hide the playlist and chapters sidebar" },
                                         { keys: ["I"], action: "Show / hide the inspector" },
@@ -1791,7 +1791,7 @@ Rectangle {
                                         anchors.fill: parent
                                         icon: "rocket"
                                         title: "Use mpv configuration and scripts"
-                                        subtitle: "Read ~/.config/nyshale-videos/mpv.conf and scripts on the next start (config=yes, load-scripts=yes)."
+                                        subtitle: "Read " + Library.mpvConfigFile + " and scripts on the next start (config=yes, load-scripts=yes)."
                                         Toggle { checked: Prefs.settings["useMpvConfig"] === true; onToggled: v => Prefs.setValue("useMpvConfig", v) }
                                     }
                                 }
@@ -1912,7 +1912,7 @@ Rectangle {
                                         { icon: "history", title: "Playback History", subtitle: "Remember where you stopped and list recent videos", key: "keepHistory" },
                                         { icon: "music", title: "Music Mode", subtitle: "Play audio and concerts in a focused music layout", key: "pluginMusicMode" },
                                         { icon: "movie", title: "Thumbnails", subtitle: "Draw covers for videos in the welcome library", key: "pluginThumbnails" },
-                                        { icon: "camera", title: "Screenshots", subtitle: "Save the current frame to Pictures/Screenshots", key: "pluginScreenshots" },
+                                        { icon: "camera", title: "Screenshots", subtitle: "Save the current frame to " + Library.screenshotFolder, key: "pluginScreenshots" },
                                         { icon: "eq", title: "Equalizer", subtitle: "10-band graphic equalizer with presets", key: "pluginEqualizer" }
                                     ]
                                     Item {
@@ -1942,7 +1942,7 @@ Rectangle {
                                 spacing: 6
                                 Text {
                                     width: parent.width
-                                    text: "IINA plugins are JavaScript bundles built on its plugin API (iina.*). Nyshale Videos keeps its features as switchable built-in plugins and reads mpv scripts from ~/.config/nyshale-videos/scripts when “Use mpv configuration and scripts” is on. Drop .js / .lua mpv scripts or note plugins in the plugin folder to keep them with your settings."
+                                    text: "IINA plugins are JavaScript bundles built on its plugin API (iina.*). Nyshale Videos keeps its features as switchable built-in plugins and reads mpv scripts from " + Library.mpvScriptsFolder + " when “Use mpv configuration and scripts” is on. Drop .js / .lua mpv scripts or note plugins in the plugin folder to keep them with your settings."
                                     color: Theme.text2
                                     font.family: Theme.fontFamily
                                     font.pixelSize: 12

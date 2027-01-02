@@ -7,14 +7,15 @@
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
 
 **Nyshale Videos** (`nyshale-videos`) is a standalone video and music player
-for Linux, built with Qt 6 / QML + C++ on upstream **libmpv** and **FFmpeg**.
+for Windows and Linux, built with Qt 6 / QML + C++ on upstream **libmpv** and
+**FFmpeg**.
 It takes **IINA 1.5** (`iina/iina`, GPL-3.0) as its design reference — floating
 glass on-screen controls, docked and floating sidebars, inspector, Music Mode,
 picture in picture, online subtitle search and an IINA-style settings window —
 implemented independently in Qt 6 / QML.
 
-- Native window chrome: the title bar uses **Linux/desktop window buttons**
-  (minimise, maximise/restore, close on the right, as in GNOME/KDE).
+- Native window chrome: the custom title bar uses **desktop window buttons**
+  (minimise, maximise/restore, close on the right, as in GNOME/KDE and Windows).
 - Everything stays on this PC: no accounts, no telemetry, no paid services.
   The only network requests are ones the user starts (opening a link, or
   searching for and downloading a subtitle from OpenSubtitles).
@@ -43,17 +44,25 @@ Screenshots rendered from this repository:
 
 ## Download and install
 
-Packages for the major Linux distributions and a universal AppImage are built
-by GitHub Actions for every release tag and attached to the
+Linux packages and a self-contained Windows x64 portable ZIP are built by
+GitHub Actions for every release tag and attached to the
 [Releases](https://github.com/yehoshu1/nyshale-videos/releases) page:
 
 | Format | Built on / for | Install |
 |---|---|---|
+| `.zip` (Windows x64) | Windows 10/11 x64 | Unzip `nyshale-videos-<version>-windows-x64-portable.zip` and run `nyshale-videos.exe` (or `nyshale-videos-software.bat` on a machine without a usable graphics driver). No installer or separate Qt/mpv install is needed. |
 | `.deb` | Debian 13 (trixie), usable on Debian 13+ and Ubuntu 25.04+ | `sudo apt install ./nyshale-videos_<version>_amd64.deb` |
 | `.rpm` (Fedora) | Fedora 45 | `sudo dnf install ./nyshale-videos-<version>-1.fc45.x86_64.rpm` |
 | `.rpm` (openSUSE) | openSUSE Tumbleweed | `sudo zypper install --allow-unsigned-rpm ./nyshale-videos-<version>-1.x86_64.rpm` |
 | `.pkg.tar.zst` | Arch Linux | `sudo pacman -U ./nyshale-videos-<version>-1-x86_64.pkg.tar.zst` |
 | `.AppImage` | any x86_64 Linux with glibc ≥ 2.38 (Ubuntu 24.04+, Debian 13+, Fedora 39+, openSUSE Tumbleweed, Arch) | `chmod +x nyshale-videos-<version>-x86_64.AppImage && ./nyshale-videos-<version>-x86_64.AppImage` |
+
+The Windows ZIP bundles Qt 6 libraries, QML modules and plugins, libmpv,
+FFmpeg, codec DLLs, the MinGW runtime, a CA bundle and the documentation, so it
+can be extracted anywhere. It uses the machine's OpenGL driver by default and
+also includes Mesa llvmpipe as an optional software fallback. On a machine
+without a usable OpenGL 3.3+ driver, run `nyshale-videos-software.bat` instead
+of the executable.
 
 The AppImage bundles the Qt 6 libraries, QML modules, Qt plugins, libmpv and
 FFmpeg libraries, so it needs no installation; on systems without FUSE run it
@@ -74,10 +83,12 @@ distribution's package manager.
 | `packaging/build-rpm.sh`, `packaging/rpm/nyshale-videos.spec.in` | Builds an `.rpm` on Fedora/RHEL or openSUSE |
 | `packaging/build-arch.sh`, `packaging/arch/PKGBUILD.in` | Builds an Arch Linux `.pkg.tar.zst` with `makepkg` |
 | `packaging/build-appimage.sh` | Builds a self-contained `.AppImage` (Qt 6, QML, plugins, libmpv and FFmpeg libraries bundled) |
-| `tests/` | `tst_videos.cpp` (QTest core suite: prefs → mpv mapping, playback, playlist, subtitles, equalizer, screenshots, history, library) and `ui_smoke.py` (real binary driven by xdotool under Xvfb, asserting on a JSON state dump) |
+| `packaging/build-windows.sh` | Builds the self-contained Windows x64 portable ZIP on MSYS2 UCRT64 with `windeployqt6` |
+| `data/windows/` | Windows icon (`.ico`) and executable resource file |
+| `tests/` | `tst_videos.cpp` (QTest core suite: prefs → mpv mapping, playback, playlist, subtitles, equalizer, screenshots, history, library), `ui_smoke.py` (real binary driven by xdotool under Xvfb, asserting on a JSON state dump) and `windows_smoke.sh` (real app render/capture smoke on Windows, optionally with the toolchain stripped from `PATH`) |
 | `README.md` | This document: feature map, controls, build, testing, packaging, limits |
 | `docs/reference/videos/` | Screenshots rendered from this repository (headless Xvfb + llvmpipe, plus live desktop run) |
-| `.github/workflows/ci.yml` | GitHub Actions: tests + snapshots + `.deb` on Debian 13; packages for Fedora, openSUSE Tumbleweed and Arch Linux; AppImage build + smoke test; tag releases with all artifacts |
+| `.github/workflows/ci.yml` | GitHub Actions: tests + snapshots + `.deb` on Debian 13; packages for Fedora, openSUSE Tumbleweed and Arch Linux; AppImage build + smoke test; Windows x64 build + QTest + portable ZIP smoke test; tag releases with all artifacts |
 
 ## Feature map
 
@@ -101,7 +112,7 @@ distribution's package manager.
 | Full screen | `F` / `F11` / `Ctrl+F`; title bar and sidebars hide (sidebars can still be toggled). |
 | Settings window with search and sidebar categories | `SettingsOverlay.qml`: **General, Interface, Video, Audio, Subtitles, Network, Control, Key Bindings, Advanced, Plugins, Utilities** with sub-items, live search over all settings, grouped cards, option cards for the hardware decoder (Disabled / Auto / Auto (Copy)), steppers, sliders, fields, toggles and segmented controls. |
 | OSD, transient messages, resume toast | `Ui.qml` + `Stage.qml`: top-centre OSD pill with icon and bar (volume, speed, seek, picture, equalizer, …), bottom toast with *Start over* / *Back to m:ss* resume offer, notices for screenshots/subtitles/downloads. |
-| Right-click menu | `ContextMenu.qml`: play/pause, next/previous, sidebar/inspector toggles, submenus for Speed, Audio, Subtitles, Aspect Ratio, Rotation, screenshot, loop file/playlist, shuffle, PiP, full screen, Music Mode, online subtitle search, Show in Files, playback info, settings. |
+| Right-click menu | `PlayerContextMenu.qml`: play/pause, next/previous, sidebar/inspector toggles, submenus for Speed, Audio, Subtitles, Aspect Ratio, Rotation, screenshot, loop file/playlist, shuffle, PiP, full screen, Music Mode, online subtitle search, Show in Files, playback info, settings. |
 | Welcome / library | `WelcomeView.qml` + `VideoCard.qml`: navigation column, quick actions (Open File/URL/Folder/Playlist, Settings, Shortcuts), *Continue Watching* shelf with progress, folders, the Videos folder as a card grid with locally generated thumbnails and durations, and a full History view. |
 
 ### Playback and engine
@@ -144,7 +155,8 @@ distribution's package manager.
   underscores turned into spaces), lets you edit the query and pick from 12
   languages, lists matching files with release name, format, language and
   download count, and downloads the chosen subtitle (gzip handled), saves it
-  under `~/.cache/nyshale-videos/subtitles/` and loads it immediately.
+  under the app's subtitle cache folder (`VideosPaths::subtitleFolder()`) and
+  loads it immediately.
 - Text styling for plain-text subtitles: font, size, colour swatches, border
   style (none / outline and shadow / opaque box), outline size and colour,
   vertical position, alignment, margins, preferred language.
@@ -159,16 +171,26 @@ distribution's package manager.
 
 ### History, library and data
 
-| Path | Content |
-|---|---|
-| `~/.local/share/nyshale-videos/positions.json` | Playback positions, watched marks and history (max 2000 entries, trimmed oldest first) |
-| `~/.local/share/nyshale-videos/plugins/` | User plugin folder (opened from Plugins) |
-| `~/.cache/nyshale-videos/` | Video cover thumbnails (made locally by a headless libmpv) |
-| `~/.cache/nyshale-videos/subtitles/` | Downloaded subtitles |
-| `~/Pictures/Screenshots/` | Screenshots |
-| `~/.config/nyshale/videos.conf` | QSettings preferences (`Prefs`) |
-| `~/.config/nyshale-videos/mpv.conf`, `scripts/` | Only read when *Use mpv configuration and scripts* is enabled in Settings › Advanced (`config=yes`, `load-scripts=yes`, `config-dir` set to this folder) |
-| `~/.config/nyshale-videos/` | Configuration folder (opened from Settings) |
+All locations come from `QStandardPaths` through `VideosPaths`; preferences
+and `mpv.conf` share the app's configuration folder.
+
+| Content | Linux | Windows |
+|---|---|---|
+| Playback positions, watched marks and history (max 2000 entries) | `~/.local/share/nyshale-videos/positions.json` | `%LOCALAPPDATA%\nyshale-videos\positions.json` (Qt's generic data folder) |
+| User plugin folder | `~/.local/share/nyshale-videos/plugins/` | `%LOCALAPPDATA%\nyshale-videos\plugins\` |
+| Video covers, downloaded subtitles | `~/.cache/nyshale-videos/`, `.../subtitles/` | `%LOCALAPPDATA%\nyshale-videos\cache\`, `...\cache\subtitles\` |
+| Screenshots | `~/Pictures/Screenshots/` | `%USERPROFILE%\Pictures\Screenshots\` (or the localized Pictures folder) |
+| Preferences | `~/.config/nyshale-videos/videos.ini` | `%LOCALAPPDATA%\nyshale-videos\videos.ini` |
+| `mpv.conf`, `scripts/` | `~/.config/nyshale-videos/` | `%LOCALAPPDATA%\nyshale-videos\` |
+
+The INI file is used on every platform (not the Windows registry). Older
+Linux builds kept preferences in `~/.config/nyshale/videos.conf`; that file is
+imported once on first start. The actual folders are shown in Settings and the
+welcome screen with native path separators. Only `mpv.conf`/scripts are read
+when *Use mpv configuration and scripts* is enabled in Settings › Advanced
+(`config=yes`, `load-scripts=yes`, `config-dir` set to the configuration
+folder). Set `NYSHALE_VIDEOS_HOME=<folder>` to redirect videos, data, cache,
+config and screenshots under one sandbox folder (used by the tests).
 
 ### Plugins
 
@@ -256,17 +278,23 @@ Environment variables used by CI for headless snapshots:
 | `NYSHALE_VIDEOS_CAPTURE=<png>` | Grab the main window after a delay and quit |
 | `NYSHALE_VIDEOS_CAPTURE_DELAY=<ms>` | Delay before the capture (default 2800) |
 | `NYSHALE_VIDEOS_MPV_LOG=1` | Print libmpv's log |
+| `NYSHALE_VIDEOS_MPV_LOG_FILE=<path>` | Write libmpv's log to a file (works in Windows GUI builds with no console) |
+| `NYSHALE_VIDEOS_HOME=<dir>` | Sandbox videos, data, cache, config and screenshots under one folder (tests, portable runs) |
 
 ## Building and testing
 
 Requirements on Debian 13: `cmake` (≥ 3.25), `ninja-build`, `g++`, `pkg-config`,
 `qt6-base-dev` (Core, Gui, Widgets, DBus, OpenGL and Test for the test suite),
 `qt6-declarative-dev` (Qml, Quick, QuickControls2), `libmpv-dev`, `zlib1g-dev`.
+D-Bus is optional in CMake (`Qt6::DBus` is only requested on Unix, where it
+drives MPRIS, the power inhibitor and KDE picture in picture).
 For the tests and snapshots: `xvfb`, `xdotool`, `python3`, `ffmpeg`
 (`libgl1-mesa-dri` for software OpenGL). Runtime: Qt 6.8
 libraries, QML modules used by the app (QtQuick, Controls, Layouts, Window,
 Shapes, Effects, Templates, Dialogs, QtQml.WorkerScript, QtCore),
 `libmpv2`, `ca-certificates`, and a font (Inter recommended; DejaVu fallback).
+
+### Linux
 
 ```sh
 # build and run
@@ -279,6 +307,58 @@ VERSION=0.3.0 bash packaging/build-deb.sh       # Debian 13 / Ubuntu: .deb
 VERSION=0.3.0 bash packaging/build-rpm.sh       # Fedora / openSUSE:  .rpm
 VERSION=0.3.0 bash packaging/build-arch.sh      # Arch Linux:        .pkg.tar.zst
 VERSION=0.3.0 bash packaging/build-appimage.sh  # universal AppImage (needs curl, file, qt6-wayland, qt6-svg-plugins)
+```
+
+### Windows (MSYS2 UCRT64, MinGW-w64)
+
+Install MSYS2 and run these in the **UCRT64** shell. The same toolchain builds
+the app and the Windows CI job.
+
+```sh
+pacman -S --needed \
+  mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake \
+  mingw-w64-ucrt-x86_64-ninja mingw-w64-ucrt-x86_64-pkgconf \
+  mingw-w64-ucrt-x86_64-qt6-base mingw-w64-ucrt-x86_64-qt6-declarative \
+  mingw-w64-ucrt-x86_64-qt6-tools mingw-w64-ucrt-x86_64-qt6-svg \
+  mingw-w64-ucrt-x86_64-mpv mingw-w64-ucrt-x86_64-ffmpeg \
+  mingw-w64-ucrt-x86_64-zlib mingw-w64-ucrt-x86_64-ntldd
+
+cmake -S . -B build-windows -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+cmake --build build-windows -j 4
+./build-windows/nyshale-videos.exe path/to/video.mp4
+
+# self-contained portable ZIP -> dist/nyshale-videos-<version>-windows-x64-portable.zip
+VERSION=0.3.0 bash packaging/build-windows.sh
+```
+
+`packaging/build-windows.sh` installs into a staging folder, writes a
+`qt.conf`, runs `windeployqt6 --qmldir qml` (which also pulls libmpv, FFmpeg,
+codec DLLs and the MinGW runtime), adds a CA bundle and archives the result.
+The ZIP runs from any folder without MSYS2 installed. It normally uses the
+machine's OpenGL driver. If MSYS2 Mesa is installed at build time, the script
+also bundles Mesa llvmpipe as `opengl32sw.dll` plus
+`nyshale-videos-software.bat`. Qt loads that DLL only when desktop OpenGL
+fails or the batch file sets `QT_OPENGL=software`; `main.cpp` selects
+llvmpipe for it. The package never ships Mesa as `opengl32.dll`, so it does
+not override a working graphics driver.
+
+On a machine without a hardware OpenGL driver (including GitHub's Windows
+runners), the tests use `mingw-w64-ucrt-x86_64-mesa`, copying
+`/ucrt64/bin/opengl32.dll` beside the test executable and selecting llvmpipe:
+
+```sh
+cd build-windows
+cp /ucrt64/bin/opengl32.dll opengl32.dll
+GALLIUM_DRIVER=llvmpipe LIBGL_ALWAYS_SOFTWARE=1 \
+  NYSHALE_VIDEOS_HOME="$PWD/test-home" \
+  ./nyshale-videos-tests.exe -o test-results.txt,txt
+```
+
+The packaged ZIP carries its own optional Mesa llvmpipe fallback, so its
+smoke test needs no external renderer:
+
+```sh
+QT_OPENGL=software PACKAGED=1 bash tests/windows_smoke.sh path/to/extracted/nyshale-videos.exe
 ```
 
 Build dependencies per distribution:
@@ -316,9 +396,9 @@ NYSHALE_VIDEOS_CAPTURE=/tmp/layout.png NYSHALE_VIDEOS_CAPTURE_DELAY=3000 \
   xvfb-run -a -s "-screen 0 1600x1000x24" ./build/nyshale-videos
 ```
 
-GitHub Actions (`.github/workflows/ci.yml`) runs four jobs:
+GitHub Actions (`.github/workflows/ci.yml`) runs five jobs:
 
-- **`test`** (Debian 13 container): builds the app + `.deb`, runs the 12 core
+- **`test`** (Debian 13 container): builds the app + `.deb`, runs the 13 core
   tests and the 131-check UI smoke test, generates sample media with ffmpeg,
   renders 17 UI scenes, fails on QML load/runtime errors and uploads the
   `.deb` and snapshots.
@@ -329,8 +409,13 @@ GitHub Actions (`.github/workflows/ci.yml`) runs four jobs:
   distribution's Qt 6/mpv stack.
 - **`appimage`** (Debian 13 container): builds the self-contained `.AppImage`
   and smoke-tests it headlessly under Xvfb without FUSE.
-- **`release`** (on `v*` tags): downloads all package artifacts and publishes
-  them with generated release notes on the GitHub Releases page.
+- **`windows`** (`windows-latest`, MSYS2 UCRT64): builds the app and tests,
+  runs all 13 QTest cases on Mesa llvmpipe, builds the portable ZIP, extracts
+  it and renders the welcome and player scenes with the toolchain stripped
+  from `PATH` and `QT_OPENGL=software`, proving Qt, libmpv, FFmpeg and the
+  optional bundled llvmpipe fallback come from the ZIP itself.
+- **`release`** (on `v*` tags): downloads all package artifacts (including the
+  Windows ZIP) and publishes them with generated release notes.
 
 ### Performance
 
@@ -369,7 +454,7 @@ build.
 ### Tests
 
 ```sh
-# 12 QTest cases: settings → libmpv mapping, playback, playlist, subtitles,
+# 13 QTest cases: settings → libmpv mapping, playback, playlist, subtitles,
 # equalizer, screenshots, history/resume gating, library sorting, etc.
 # (creates a hidden VideoOutput window, so run under Xvfb)
 xvfb-run -a -s "-screen 0 1280x800x24" ./build/tests/nyshale-videos-tests
@@ -378,6 +463,11 @@ xvfb-run -a -s "-screen 0 1280x800x24" ./build/tests/nyshale-videos-tests
 # (keys and mouse) and asserts on the JSON state dump the app writes when
 # NYSHALE_VIDEOS_STATE_FILE is set.
 xvfb-run -a -s "-screen 0 1600x1000x24" python3 tests/ui_smoke.py ./build/nyshale-videos
+
+# Windows (MSYS2 UCRT64): 13 core cases on Mesa llvmpipe, then the packaged
+# app's welcome and player renders (see "Windows" above for setup).
+cd build-windows && ./nyshale-videos-tests.exe -o test-results.txt,txt
+PACKAGED=1 bash ../tests/windows_smoke.sh <extracted>/nyshale-videos.exe
 ```
 
 The UI smoke test covers every shortcut in the Key Bindings table that can be
@@ -403,9 +493,9 @@ exercised by either the core or the UI suite:
 | Advanced | `useMpvConfig` (mpv.conf + scripts on next start), extra mpv options (applied live, override standard prefs, removed lines restore the previous values), Use mpv configuration switch, extra options |
 | Plugins | Online Subtitles (blocks search when off), Local Subtitles, Playback History, Music Mode, Thumbnails, Screenshots, Equalizer |
 
-Settings that could not be implemented honestly on Linux were **removed**
-rather than left as dead switches: *Pause when minimised* (Wayland does not
-report minimisation to clients), *Live Text* (macOS-only), *Force override all
+Settings that could not be implemented honestly were **removed** rather than
+left as dead switches: *Pause when minimised* (Wayland does not report
+minimisation to clients), *Live Text* (macOS-only), *Force override all
 key bindings* (no input.conf), *Other Styles* (a non-functional placeholder), and
 unused storage keys (`showTitlebar`, `onlineSubtitleProvider`, `pluginHistory`).
 
@@ -425,15 +515,22 @@ unused storage keys (`showTitlebar`, `onlineSubtitleProvider`, `pluginHistory`).
 - `src/positions.{h,cpp}` — `Positions` singleton: `positions.json` storage,
   history, progress/watched, recent list. `src/thumbnails.{h,cpp}` —
   `Thumbnails` singleton: background headless libmpv frame grab per video,
-  cached under `~/.cache/nyshale-videos`. `src/library.{h,cpp}` — folder
-  listing/ordering, places, file info, watching folders for changes.
+  cached in `VideosPaths::cacheFolder()`. `src/library.{h,cpp}` — folder
+  listing/ordering, places, file info, watching folders for changes, and
+  display paths for the QML settings.
+- `src/paths.h`, `src/appsettings.{h,cpp}` — one place for data, cache,
+  config, screenshots and the `NYSHALE_VIDEOS_HOME` sandbox override; the
+  shared INI QSettings store and one-time import of old Unix prefs.
 - `src/prefs.{h,cpp}` — `Prefs` singleton: all preferences with defaults,
-  persisted in QSettings, reactive `settings` map.
-- `src/videosapp.{h,cpp}` — `VideosApp` singleton: single-instance socket,
-  preview environment plumbing, window bring-up, config/plugin/subtitle
-  folders, cache clearing, KWin PiP script or X11 fallback.
-- `src/mpris.{h,cpp}` — MPRIS 2 root+player adaptors. `src/inhibitor.{h,cpp}`
-  — screen/sleep inhibition over D-Bus.
+  persisted through `appSettings()`, reactive `settings` map.
+- `src/videosapp.{h,cpp}` — `VideosApp` singleton: preview environment
+  plumbing, window bring-up, config/plugin/subtitle folders, cache clearing,
+  KWin PiP script on KDE/Linux or the top-most window fallback on Windows and
+  other X11 window managers. Single-instance sockets live in `main.cpp`.
+- `src/platform*.cpp`, `src/inhibitor*.cpp` — selected by CMake: freedesktop
+  file-manager reveal and D-Bus screen/sleep inhibition plus MPRIS on Linux;
+  Explorer `/select,` reveal and `SetThreadExecutionState` inhibition on
+  Windows. `src/mpris.{h,cpp}` is compiled only with Qt DBus.
 - `qml/` — 37 QML files; `Theme.qml` and `Ui.qml` are singletons (`Theme`:
   dark/light tokens, accents, type, time/timecode/speed/bytes formatters;
   `Ui`: panel/tab/sheet state, OSD/toast helpers, preview scene presets).
@@ -449,7 +546,15 @@ unused storage keys (`showTitlebar`, `onlineSubtitleProvider`, `pluginHistory`).
   built-in tools are switchable plugins and mpv scripts can be loaded through
   the mpv configuration option. No online plugin store (no telemetry/store).
 - macOS-only IINA features (Live Text, Touch Bar, native macOS window chrome)
-  are not part of this Linux app.
+  are not part of this app.
+- Windows does not have MPRIS (a Linux desktop service) or a Windows System
+  Media Transport Controls bridge yet, so hardware media keys and the Windows
+  media flyout do not control playback. Screen-awake inhibition, Explorer
+  reveal, top-most picture in picture and native file/folder dialogs work.
+- The Windows ZIP uses the machine's OpenGL 3.3+ driver by default. On a
+  GPU-less machine run `nyshale-videos-software.bat`, which selects the
+  bundled modern Mesa llvmpipe (`opengl32sw.dll`). The older Mesa 11.2
+  software DLL (OpenGL 3.0) is not enough for Qt 6.12's Quick backend.
 - Timeline hover previews show time and chapter, not per-frame thumbnails;
   library covers are single stills (a headless libmpv frame at 10 %).
 - Some MKV files with chapters may not get a library cover (the thumbnail
@@ -459,9 +564,13 @@ unused storage keys (`showTitlebar`, `onlineSubtitleProvider`, `pluginHistory`).
   IINA's key-recording editor and input.conf editing are not implemented.
 - MPRIS reports metadata and track lists; MPRIS `Seek`/`SetPosition` and full
   TrackList support are not implemented yet.
-- Screenshots and tests in this repository were rendered headlessly under
-  Xvfb/llvmpipe in a Debian 13 container; the app was also launched on a live
-  KWin Wayland desktop and played a 4K AV1 video with subtitles.
+- Linux screenshots and tests in this repository were rendered headlessly
+  under Xvfb/llvmpipe in a Debian 13 container; the app was also launched on a
+  live KWin Wayland desktop and played a 4K AV1 video with subtitles. On
+  Windows the 13 QTest cases pass on hardware OpenGL and Mesa llvmpipe, the
+  packaged ZIP renders welcome/player screenshots with the build toolchain
+  removed from `PATH` and its bundled llvmpipe fallback, and D3D11VA copy
+  hardware decoding was observed active in mpv's log on an Intel GPU.
 
 ## Licence
 

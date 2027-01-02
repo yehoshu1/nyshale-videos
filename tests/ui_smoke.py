@@ -83,7 +83,7 @@ class Harness:
     def new_root(self, name):
         self.app_counter += 1
         d = self.root / f"{self.app_counter:02d}-{name}"
-        (d / "config" / "nyshale").mkdir(parents=True, exist_ok=True)
+        (d / "config").mkdir(parents=True, exist_ok=True)
         (d / "run").mkdir(exist_ok=True)
         os.chmod(d / "run", 0o700)
         return d
@@ -93,18 +93,19 @@ class App:
     def __init__(self, harness, name, prefs=None, mpv_conf=None, extra_args=None):
         self.h = harness
         self.root = harness.new_root(name)
-        cfg = self.root / "config" / "nyshale" / "videos.conf"
+        cfg = self.root / "config" / "videos.ini"
         lines = ["[Prefs]"]
         for key, value in (prefs or {}).items():
             lines.append(f"{key}={str(value).lower() if isinstance(value, bool) else value}")
         cfg.write_text("\n".join(lines) + "\n")
         if mpv_conf is not None:
-            mpv_dir = self.root / "config" / "nyshale-videos"
+            mpv_dir = self.root / "config"
             mpv_dir.mkdir(parents=True, exist_ok=True)
             (mpv_dir / "mpv.conf").write_text(mpv_conf)
         self.state_path = self.root / "state.json"
         env = dict(os.environ)
         env.update({
+            "NYSHALE_VIDEOS_HOME": str(self.root),
             "HOME": str(self.root),
             "XDG_CONFIG_HOME": str(self.root / "config"),
             "XDG_DATA_HOME": str(harness.root / "data"),
@@ -587,7 +588,7 @@ def scenario_aspect_and_osc_layout(h):
 
 def scenario_bottom_osc_and_mpv_config(h):
     print("\n== Scenario 5: Bottom OSC layout, useMpvConfig loading mpv.conf ==")
-    # useMpvConfig on: mpv.conf in ~/.config/nyshale-videos is honoured.
+    # useMpvConfig on: mpv.conf in the app's config folder is honoured.
     app = App(h, "mpvconf-on", prefs={"rightSidebarOpen": False, "leftSidebarOpen": False, "useMpvConfig": True},
               mpv_conf="sub-bold=yes\n")
     try:

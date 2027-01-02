@@ -477,7 +477,7 @@ Rectangle {
                                 { icon: "history", title: "Playback History", subtitle: "Remember where you stopped and list recent videos", key: "keepHistory" },
                                 { icon: "music", title: "Music Mode", subtitle: "Play audio and concerts in a focused music layout", key: "pluginMusicMode" },
                                 { icon: "movie", title: "Thumbnails", subtitle: "Draw covers for videos in the welcome library", key: "pluginThumbnails" },
-                                { icon: "camera", title: "Screenshots", subtitle: "Save the current frame to Pictures/Screenshots", key: "pluginScreenshots" },
+                                { icon: "camera", title: "Screenshots", subtitle: "Save the current frame to " + Library.screenshotFolder, key: "pluginScreenshots" },
                                 { icon: "eq", title: "Equalizer", subtitle: "10-band graphic equalizer with presets", key: "pluginEqualizer" }
                             ]
 

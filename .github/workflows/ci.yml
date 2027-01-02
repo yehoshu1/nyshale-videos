@@ -257,10 +257,104 @@ jobs:
           path: dist/*.AppImage
           if-no-files-found: error
 
+  windows:
+    name: Windows x64 build, tests and portable ZIP
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-qt6-base
+            mingw-w64-ucrt-x86_64-qt6-declarative
+            mingw-w64-ucrt-x86_64-qt6-tools
+            mingw-w64-ucrt-x86_64-qt6-svg
+            mingw-w64-ucrt-x86_64-mpv
+            mingw-w64-ucrt-x86_64-ffmpeg
+            mingw-w64-ucrt-x86_64-zlib
+            mingw-w64-ucrt-x86_64-ntldd
+            mingw-w64-ucrt-x86_64-mesa
+      - name: Resolve version
+        id: version
+        shell: msys2 {0}
+        run: |
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+          else
+            VERSION="${APP_VERSION}.git${GITHUB_SHA::7}"
+          fi
+          echo "value=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "Building version ${VERSION}"
+      - name: Configure and build tests
+        shell: msys2 {0}
+        run: |
+          export PATH="/ucrt64/bin:$PATH"
+          cmake -S . -B build-win -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+          cmake --build build-win -j 4
+          # Qt loads a desktop opengl32.dll placed beside the executable.
+          # GitHub's Windows runner has no GPU, so use MSYS2's modern Mesa
+          # llvmpipe (OpenGL 4.6); GALLIUM_DRIVER selects it below.
+          cp /ucrt64/bin/opengl32.dll build-win/opengl32.dll
+      - name: Core tests (libmpv OpenGL rendering on Mesa llvmpipe)
+        shell: msys2 {0}
+        run: |
+          export PATH="/ucrt64/bin:$PATH"
+          cd build-win
+          mkdir -p test-home/Videos
+          set +e
+          GALLIUM_DRIVER=llvmpipe LIBGL_ALWAYS_SOFTWARE=1 \
+            NYSHALE_VIDEOS_HOME="$PWD/test-home" \
+            ./nyshale-videos-tests.exe -o test-results.txt,txt
+          status=$?
+          set -e
+          cat test-results.txt
+          grep -q "Totals: 13 passed, 0 failed" test-results.txt
+          exit $status
+      - name: Build portable Windows ZIP
+        shell: msys2 {0}
+        run: |
+          export PATH="/ucrt64/bin:$PATH"
+          export VERSION="${{ steps.version.outputs.value }}"
+          export BUILD_DIR="$PWD/build-win-package" OUT_DIR="$PWD/dist"
+          bash packaging/build-windows.sh > package-win.log 2>&1 || { tail -120 package-win.log; exit 1; }
+          tail -5 package-win.log
+          ls -lh dist
+      - name: Smoke test extracted package without the toolchain on PATH
+        shell: msys2 {0}
+        run: |
+          export PATH="/ucrt64/bin:$PATH"
+          EXTRACTED="$PWD/build-win-package/extracted"
+          ZIP=$(ls "$PWD"/dist/*windows-x64-portable.zip)
+          mkdir -p "$EXTRACTED"
+          (cd "$EXTRACTED" && cmake -E tar xf "$ZIP")
+          # PATH contains only Windows. Qt, libmpv, FFmpeg and the optional
+          # software OpenGL fallback (Mesa llvmpipe as opengl32sw.dll) all
+          # have to come from the ZIP itself.
+          QT_OPENGL=software GALLIUM_DRIVER=llvmpipe LIBGL_ALWAYS_SOFTWARE=1 PACKAGED=1 \
+            bash tests/windows_smoke.sh "$EXTRACTED/nyshale-videos.exe" "$PWD/build-win-package/smoke"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-test-results
+          path: build-win/test-results.txt
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nyshale-videos-windows-x64
+          path: dist/*windows-x64-portable.zip
+          if-no-files-found: error
+
   release:
     name: GitHub release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [test, packages, appimage]
+    needs: [test, packages, appimage, windows]
     runs-on: ubuntu-latest
     permissions:
       contents: write

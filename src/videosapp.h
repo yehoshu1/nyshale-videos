@@ -71,7 +71,9 @@ public Q_SLOTS:
 
 private:
     void activate(QQuickWindow *window);
+#ifdef NYSHALE_HAVE_DBUS
     void runKWinScript(const QString &source);
+#endif
 
     QPointer<QQuickWindow> m_main;
     QRect m_before;

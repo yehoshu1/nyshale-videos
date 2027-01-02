@@ -1,4 +1,5 @@
-// nyshale-videos: Nyshale Videos, a standalone video and music player for Linux.
+// nyshale-videos: Nyshale Videos, a standalone video and music player for
+// Windows and Linux.
 // Plays videos with libmpv and draws an IINA-inspired interface in Qt Quick:
 // floating glass on-screen controller, sidebars (layout, video, audio,
 // subtitles, playlist, chapters, plugins), inspector, history, filters and
@@ -12,14 +13,17 @@
 
 #include "inhibitor.h"
 #include "library.h"
-#include "mpris.h"
 #include "player.h"
 #include "positions.h"
 #include "prefs.h"
 #include "thumbnails.h"
 #include "videosapp.h"
+#ifdef NYSHALE_HAVE_DBUS
+#include "mpris.h"
+#endif
 
 #include <QApplication>
+#include <QCryptographicHash>
 #include <QColor>
 #include <QCommandLineParser>
 #include <QDebug>
@@ -40,15 +44,56 @@
 #include <QUrl>
 
 #include <clocale>
+#include <memory>
 #include <utility>
 
 namespace
 {
-// Single-instance channel (no KF6 dependency): a local socket named after the
-// user; a second start forwards its command line and exits.
+// Single-instance channel (no KF6 dependency): a local socket or named pipe
+// named after the user; a second start forwards its command line and exits.
+// The name is hashed so Unicode user names and Windows path rules cannot
+// produce an invalid pipe name.
 QString serverName()
 {
-    return QStringLiteral("nyshale-videos-%1").arg(qEnvironmentVariable("USER", QStringLiteral("user")));
+    QString user = qEnvironmentVariable("USER");
+    if (user.isEmpty()) {
+        user = qEnvironmentVariable("USERNAME");
+    }
+    if (user.isEmpty()) {
+        user = QFileInfo(QDir::homePath()).fileName();
+    }
+    const QByteArray id = QCryptographicHash::hash(user.toUtf8() + '\n' + QDir::homePath().toUtf8(), QCryptographicHash::Sha256).toHex().left(16);
+    return QStringLiteral("nyshale-videos-") + QString::fromLatin1(id);
+}
+
+bool sendToRunningInstance(const QString &server, const QJsonObject &message)
+{
+    QLocalSocket probe;
+    probe.connectToServer(server);
+    if (!probe.waitForConnected(200)) {
+        return false;
+    }
+    probe.write(QJsonDocument(message).toJson(QJsonDocument::Compact));
+    probe.flush();
+    probe.waitForBytesWritten(500);
+    return true;
+}
+
+// The portable ZIP ships a CA bundle for libcurl/FFmpeg inside libmpv.
+// Point their environment variables at it unless the caller chose otherwise.
+void configureBundledCertificates()
+{
+    const QString bundle = QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("etc/ssl/certs/ca-bundle.crt"));
+    if (!QFileInfo::exists(bundle)) {
+        return;
+    }
+    const QByteArray path = QDir::toNativeSeparators(bundle).toUtf8();
+    if (qEnvironmentVariableIsEmpty("SSL_CERT_FILE")) {
+        qputenv("SSL_CERT_FILE", path);
+    }
+    if (qEnvironmentVariableIsEmpty("CURL_CA_BUNDLE")) {
+        qputenv("CURL_CA_BUNDLE", path);
+    }
 }
 
 // Grab the top-most/last visible QML window for headless UI snapshots.
@@ -88,6 +133,18 @@ void capturePreview(const QString &path)
 
 int main(int argc, char *argv[])
 {
+#ifdef Q_OS_WIN
+    // The portable package ships Mesa's modern llvmpipe as opengl32sw.dll.
+    // Qt only loads it when software OpenGL is forced or desktop OpenGL
+    // fails, so these Mesa settings leave a working hardware driver alone.
+    // Select llvmpipe because Mesa's default D3D12 WGL driver needs a GPU.
+    if (qEnvironmentVariableIsEmpty("GALLIUM_DRIVER")) {
+        qputenv("GALLIUM_DRIVER", "llvmpipe");
+    }
+    if (qEnvironmentVariableIsEmpty("LIBGL_ALWAYS_SOFTWARE")) {
+        qputenv("LIBGL_ALWAYS_SOFTWARE", "1");
+    }
+#endif
     // mpv draws through OpenGL into the scene, so Qt Quick has to use
     // OpenGL too.
     QQuickWindow::setGraphicsApi(QSGRendererInterface::OpenGL);
@@ -101,7 +158,11 @@ int main(int argc, char *argv[])
     app.setApplicationDisplayName(QStringLiteral("Nyshale Videos"));
     app.setApplicationVersion(QStringLiteral(NYSHALE_VIDEOS_VERSION));
     app.setDesktopFileName(QStringLiteral("org.nyshale.videos"));
-    app.setWindowIcon(QIcon::fromTheme(QStringLiteral("nyshale-videos")));
+    QIcon icon = QIcon::fromTheme(QStringLiteral("nyshale-videos"));
+    if (icon.isNull() || icon.availableSizes().isEmpty()) {
+        icon = QIcon(QStringLiteral(":/qt/qml/Nyshale/Videos/data/nyshale-logo.png"));
+    }
+    app.setWindowIcon(icon);
 
     QCommandLineParser parser;
     parser.setApplicationDescription(QStringLiteral("Nyshale Videos — an IINA-inspired video player"));
@@ -112,24 +173,24 @@ int main(int argc, char *argv[])
 
     // Hand over to an already running instance.
     {
-        QLocalSocket probe;
-        probe.connectToServer(serverName());
-        if (probe.waitForConnected(200)) {
-            QJsonObject message;
-            message.insert(QStringLiteral("dir"), QDir::currentPath());
-            message.insert(QStringLiteral("args"), QJsonArray::fromStringList(parser.positionalArguments()));
-            probe.write(QJsonDocument(message).toJson(QJsonDocument::Compact));
-            probe.flush();
-            probe.waitForBytesWritten(500);
+        QJsonObject message;
+        message.insert(QStringLiteral("dir"), QDir::currentPath());
+        message.insert(QStringLiteral("args"), QJsonArray::fromStringList(parser.positionalArguments()));
+        if (sendToRunningInstance(serverName(), message)) {
             return 0;
         }
     }
     QLocalServer::removeServer(serverName());
     QLocalServer server;
-    server.listen(serverName());
+    if (!server.listen(serverName())) {
+        qWarning() << "single-instance channel unavailable:" << server.errorString();
+    }
 
     QQuickStyle::setStyle(QStringLiteral("Basic"));
     QQuickWindow::setDefaultAlphaBuffer(true);
+#ifdef Q_OS_WIN
+    configureBundledCertificates();
+#endif
 
     // Order matters: Positions, Thumbnails, Library, Prefs, Player singletons.
     Positions::instance();
@@ -138,8 +199,10 @@ int main(int argc, char *argv[])
     Prefs::instance();
     Player *player = Player::instance();
     VideosApp *videos = VideosApp::instance();
-    Mpris mpris(&app);
-    QObject::connect(&mpris, &Mpris::raiseRequested, videos, &VideosApp::showMain);
+#ifdef NYSHALE_HAVE_DBUS
+    auto mpris = std::make_unique<Mpris>(&app);
+    QObject::connect(mpris.get(), &Mpris::raiseRequested, videos, &VideosApp::showMain);
+#endif
 
     QObject::connect(&server, &QLocalServer::newConnection, &app, [&server, videos] {
         while (QLocalSocket *client = server.nextPendingConnection()) {

@@ -87,7 +87,7 @@ Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 0
                     Text { text: "Keyboard Shortcuts"; color: Theme.text; font.family: Theme.fontFamily; font.pixelSize: 16; font.weight: Font.Bold }
-                    Text { text: "IINA-style defaults for Linux"; color: Theme.text2; font.family: Theme.fontFamily; font.pixelSize: 12 }
+                    Text { text: "IINA-style defaults for desktop"; color: Theme.text2; font.family: Theme.fontFamily; font.pixelSize: 12 }
                 }
             }
             IconButton {

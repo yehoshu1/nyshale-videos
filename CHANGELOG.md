@@ -1,5 +1,40 @@
 # Changelog — Nyshale Videos
 
+## Unreleased
+
+### Windows support
+
+- Windows x64 build with MSYS2 UCRT64 (Qt 6, libmpv, FFmpeg): CMake keeps
+  D-Bus optional, platform sources provide Explorer file reveal and
+  `SetThreadExecutionState` screen-awake inhibition, while MPRIS, the D-Bus
+  inhibitor and KWin picture-in-picture remain Linux-only. Picture in picture
+  on Windows uses the top-most window fallback.
+- Portable self-contained ZIP (`packaging/build-windows.sh`) with Qt 6, QML
+  modules/plugins, libmpv, FFmpeg, codec DLLs, MinGW runtime, CA bundle,
+  `qt.conf`, README, licence and changelog.
+- Preferences now live in `videos.ini` in the app config folder on every
+  platform (not the Windows registry); old Linux preferences are imported
+  once. Config, mpv.conf, scripts, cache and display paths share one path API;
+  Windows keeps regenerable files under `cache\`. QML shows real platform
+  paths. New single-instance name is hashed per user and works on Windows
+  named pipes. Test/portable sandbox via `NYSHALE_VIDEOS_HOME`.
+- Library path labels use Qt's relative-path API and case-insensitive prefix
+  checks on Windows, so drive letters and native separators display correctly;
+  file dialogs and drag/drop continue through `QUrl::fromLocalFile` and
+  `toLocalFile`.
+- Qt 6.12 compatibility: renamed the local context menu QML type to
+  `PlayerContextMenu` so it no longer collides with the built-in
+  `QtQuick.Controls.ContextMenu` attached type.
+- Windows CI job: 13 QTest cases on Mesa llvmpipe, portable ZIP build, then
+  extracted-ZIP render/capture smoke test with the build toolchain removed
+  from `PATH`. `tests/windows_smoke.sh` covers the same flow locally.
+- Optional software OpenGL fallback bundled as Mesa llvmpipe under Qt's
+  `opengl32sw.dll` name with `nyshale-videos-software.bat`. The normal
+  executable keeps the hardware driver; the batch file selects llvmpipe on
+  machines without OpenGL 3.3+. The ZIP also ships Mesa's companion DLLs.
+- Not yet implemented on Windows: System Media Transport Controls (media
+  keys / media flyout) and a Windows installer.
+
 ## 0.3.0 (2026-12-28)
 
 First public release on GitHub.
